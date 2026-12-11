@@ -285,7 +285,7 @@ Not planned: synchronisation with Google, Outlook or Apple calendars. It would n
 - [x] **README:** feature list ("Choose your tools"), the new routes in the API table, the two new tools, the welcome page, and a note that hidden tools keep their data.
 - [x] **tests.md:** new counts, the new spec files and screenshots, and updated known gaps. Remove the gap "unknown ids" only if it was fixed meanwhile.
 - [x] **CONTRIBUTING.md: "Adding a tool"** with the checklist below.
-- [x] Run all suites, including Firefox and WebKit, and the CI workflow.
+- [x] Run all suites, including Firefox and WebKit (done locally on December 11, 2026). The CI workflow itself runs for the first time after the first push.
 - [ ] Merge by phase or as one pull request, whichever is easier to review.
 
 ### Checklist for adding a tool

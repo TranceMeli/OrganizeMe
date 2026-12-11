@@ -13,21 +13,41 @@ This is the full documentation of OrganizeMe. The [README](README.md) is the sho
 
 ## Tutorial: your first day with OrganizeMe
 
-In about ten minutes you set up a small diary with notes, a todo with a due date, and an event, and you find them again with the search. You need the app running, see [Quick start](README.md#quick-start) in the README.
+In about ten minutes you set up a small diary with a note, todos with due dates, and an event, and you find them again with the search. You need the app running, see [Quick start](README.md#quick-start) in the README. The pictures show the state after each step, with the date set to December 11, 2026.
 
-**1. Choose your tools.** A new diary opens on a welcome page. Pick the starter set **Planner** and choose **Start writing**. The book now has three tabs: Todos, Calendar, and Notebook. Everything else stays out of the way until you want it.
+**1. Choose your tools.** A new diary opens on a welcome page. Pick the starter set **Planner** and choose **Start writing**. The book now has three tabs: Notebook, Todos, and Calendar. Everything else stays out of the way until you want it.
+
+![The welcome page with the Planner set chosen](docs/screenshots/tutorial-1-welcome.png)
 
 **2. Write a note.** Open the Notebook tab and press `Alt` + `N`. Give the entry a title and write something. You do not save anything: the status next to the page title changes from "Saving…" to "Saved" with the time.
 
+![A note in the notebook, saved](docs/screenshots/tutorial-2-note.png)
+
 **3. Add a todo with a date.** Open Todos. Type a title into the new-todo field, set a due date, and press `Enter`. The todo appears in the open list with a chip that shows the date. Add a second one with yesterday's date: it is marked "Overdue", with an icon and text, not only with a colour. Use the filters **All**, **Today**, and **Overdue** above the list to narrow it down.
+
+![Todos with a due date and an overdue todo](docs/screenshots/tutorial-3-todos.png)
 
 **4. Add an event.** Open Calendar. Click a day in the month grid, type a title, add a start time and an end time, and add the event. The right page shows it in the agenda with its length, for example "09:00 to 10:00, 1 h". Switch between **Month**, **Week**, and **Agenda** with the buttons above the grid. The app remembers your choice.
 
-**5. Add something without leaving the page.** Stay in the Calendar and press `Alt` + `Q`. Choose **Note**, type a title and some text, and press `Enter`. A message tells you it was added to the Notebook, and the dialog stays open so you can add more. Close it with `Esc`.
+![The calendar in the month view with the new event in the agenda](docs/screenshots/tutorial-4-calendar.png)
+
+![The same week in the week view](docs/screenshots/tutorial-4-calendar-week.png)
+
+**5. Add something without leaving the page.** Stay in the Calendar and press `Alt` + `Q`. Choose **Note**, type a title and some text, and choose **Add**. A message tells you it was added to the Notebook, and the dialog stays open so you can add more. Close it with `Esc`.
+
+![The quick add dialog with a note](docs/screenshots/tutorial-5-quick-add.png)
+
+![The message after adding](docs/screenshots/tutorial-5-quick-add-done.png)
 
 **6. Find it again.** Press `Alt` + `S` and type a word from your note. The results are grouped by tool. Choose one and the book opens that tool with the item selected.
 
-**7. Add a tool.** Open the **Tools** tab and switch on **Links**. A new tab appears. You have now seen the whole idea: the book shows what you choose, and nothing you hide is ever deleted.
+![The search with results grouped by tool](docs/screenshots/tutorial-6-search.png)
+
+**7. Add a tool.** Open the **Tools** tab (the last tab in the column), switch on **Links**, and choose **Done**. A new tab appears.
+
+![The Tools dialog with Links switched on](docs/screenshots/tutorial-7-tools.png)
+
+You have now seen the whole idea: the book shows what you choose, and nothing you hide is ever deleted.
 
 **Next:** the [how-to guides](#how-to-guides) for single tasks, or [Explanation](#explanation) for the reasons behind the design.
 
@@ -55,7 +75,7 @@ Starter sets switch on several tools at once. You see them on the welcome page a
 
 1. Press `Alt` + `Q`, or choose **Quick add** in the header of the left page.
 2. Choose what to add: **Note**, **Todo**, or **Event**. Only kinds from tools you show are offered.
-3. Fill in the fields and press `Enter`.
+3. Fill in the fields and choose **Add** (in a single-line field, `Enter` does the same).
 
 A todo takes an optional due date. An event takes a day (today if you leave it empty) and a time. For more fields, open the item in its own tool.
 

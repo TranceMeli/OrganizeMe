@@ -109,6 +109,17 @@ export async function shot(page, name) {
   await page.screenshot({ path: path.join(dir, file) })
 }
 
+/**
+ * A picture for documentation.md. Only Chromium writes them, so the images look the same every time.
+ * They go to docs/screenshots, next to the ones in the README.
+ */
+export async function docShot(page, name) {
+  if (test.info().project.name !== 'chromium') return
+  const dir = path.resolve('..', 'docs', 'screenshots')
+  mkdirSync(dir, { recursive: true })
+  await page.screenshot({ path: path.join(dir, `${name}.png`) })
+}
+
 /** Waits until the save indicator has settled. */
 export async function savedIndicator(page) {
   await expect(page.locator('.save')).toContainText('Saved')

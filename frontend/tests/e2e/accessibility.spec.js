@@ -27,6 +27,26 @@ const tools = ['Notebook', 'Drawing', 'Todos', 'Code']
 
 test.describe('automatic accessibility scan (axe, WCAG 2.2 AA)', () => {
   for (const night of [false, true]) {
+    test(`the tools dialog in ${night ? 'night' : 'day'} mode has no violations`, async ({ page }) => {
+      if (night) await page.getByLabel('Night mode').check()
+      await page.getByRole('button', { name: 'Choose tools' }).click()
+      await expect(page.getByRole('dialog', { name: 'Your tools' })).toBeVisible()
+
+      const { violations } = await scan(page)
+      expect(violations, describeViolations(violations)).toEqual([])
+    })
+  }
+
+  test('the tools dialog as a bottom sheet on a narrow screen has no violations', async ({ page }) => {
+    await page.setViewportSize({ width: 420, height: 820 })
+    await page.getByRole('button', { name: 'Choose tools' }).click()
+    await expect(page.getByRole('dialog', { name: 'Your tools' })).toBeVisible()
+
+    const { violations } = await scan(page)
+    expect(violations, describeViolations(violations)).toEqual([])
+  })
+
+  for (const night of [false, true]) {
     for (const tool of tools) {
       test(`${tool} in ${night ? 'night' : 'day'} mode has no violations`, async ({ page }) => {
         if (night) await page.getByLabel('Night mode').check()

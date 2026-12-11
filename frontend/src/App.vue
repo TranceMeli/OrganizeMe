@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { tools } from './modules/registry'
 import { useSettingsStore } from './stores/settingsStore'
 import DialogHost from './components/DialogHost.vue'
+import ToolsDialog from './components/ToolsDialog.vue'
 import SaveStatus from './components/SaveStatus.vue'
 import EmptyState from './components/EmptyState.vue'
 import PageSkeleton from './components/PageSkeleton.vue'
@@ -70,6 +71,21 @@ const bookStyle = computed(() => ({
   ...(narrow.value ? {} : { width: bookW.value + 'px', height: bookH.value + 'px' })
 }))
 
+// More than six tools do not fit along the edge: five show, the rest sit behind "+N more".
+// The open tool always keeps a tab of its own.
+const MAX_TABS = 6
+const tabTools = computed(() => {
+  if (modules.value.length <= MAX_TABS) return modules.value
+  const shown = modules.value.slice(0, MAX_TABS - 1)
+  const open = modules.value.find(m => m.id === activeModule.value)
+  if (open && !shown.includes(open)) shown[shown.length - 1] = open
+  return shown
+})
+const moreCount = computed(() => modules.value.length - tabTools.value.length)
+
+const toolsOpen = ref(false)
+const toolsTabRef = ref(null)
+const openTools = () => { toolsOpen.value = true }
 const tabTop = (index) => TAB_TOP + index * TAB_STEP
 
 function fitToStage() {
@@ -126,7 +142,7 @@ async function load() {
 // Alt plus the shortcut digit of a tool switches to it, Alt+N creates an item.
 // Ctrl+digit and Ctrl+N are taken by the browser.
 function onKeydown(e) {
-  if (!e.altKey || e.ctrlKey || e.metaKey || dialog.open) return
+  if (!e.altKey || e.ctrlKey || e.metaKey || dialog.open || toolsOpen.value) return
 
   const target = modules.value.find(tool => e.code === `Digit${tool.shortcut}`)
   if (target) {
@@ -253,7 +269,7 @@ onBeforeUnmount(() => {
 
         <nav class="tabs" aria-label="Tools">
           <div
-            v-for="(m, i) in modules"
+            v-for="(m, i) in tabTools"
             :key="m.id"
             class="tab-slot"
             :style="narrow ? null : { top: tabTop(i) + 'px' }"
@@ -274,6 +290,29 @@ onBeforeUnmount(() => {
               <span class="tab-label">{{ m.label }}</span>
             </button>
             <span v-if="m.id !== activeModule" class="tip" aria-hidden="true">{{ m.label }} · Alt+{{ m.shortcut }}</span>
+          </div>
+
+          <div v-if="moreCount" class="tab-slot" :style="narrow ? null : { top: tabTop(tabTools.length) + 'px' }">
+            <button class="tab tab-tools" type="button" :aria-label="`${moreCount} more tools`" @click="openTools">
+              <span class="tab-more" aria-hidden="true">+{{ moreCount }}</span>
+              <span class="tab-label">more</span>
+            </button>
+            <span class="tip" aria-hidden="true">{{ moreCount }} more tools</span>
+          </div>
+
+          <div class="tab-slot tab-slot-tools">
+            <button ref="toolsTabRef" class="tab tab-tools" type="button" aria-label="Choose tools"
+                    aria-haspopup="dialog" @click="openTools">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                   stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
+              </svg>
+              <span class="tab-label">Tools</span>
+              <span v-if="settings.unseenIds.length" class="tab-dot" aria-hidden="true"></span>
+            </button>
+            <span class="tip" aria-hidden="true">
+              Tools<template v-if="settings.unseenIds.length"> · {{ settings.unseenIds.length }} new</template>
+            </span>
           </div>
         </nav>
 
@@ -296,6 +335,7 @@ onBeforeUnmount(() => {
     </div>
 
     <DialogHost :tool="activeModule" />
+    <ToolsDialog v-if="toolsOpen" :accent="activeModule" @close="toolsOpen = false" />
 
   </div>
 </template>

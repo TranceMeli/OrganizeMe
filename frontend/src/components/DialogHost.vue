@@ -1,71 +1,20 @@
 <script setup>
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ref } from 'vue'
 import { dialog, closeDialog } from '../composables/useDialog'
+import { useFocusTrap } from '../composables/useFocusTrap'
 
 defineProps({
   tool: { type: String, default: 'notebook' }
 })
 
 const panelRef = ref(null)
-let previouslyFocused = null
-
-// Safari and Firefox on macOS do not focus a button when it is clicked, so document.activeElement
-// would be <body> and the focus could not return to the button that opened the dialog.
-// The last pressed control is remembered as a fallback.
-let lastPressed = null
-const CONTROLS = 'button, a[href], input, select, textarea, [tabindex]'
-
-function rememberPressed(event) {
-  lastPressed = event.target.closest?.(CONTROLS) ?? null
-}
 
 function cancel() {
   closeDialog(false)
 }
 
-function onKeydown(e) {
-  if (e.key === 'Escape') {
-    e.preventDefault()
-    cancel()
-    return
-  }
-  // Keep the focus inside the dialog while it is open
-  if (e.key === 'Tab' && panelRef.value) {
-    const focusable = panelRef.value.querySelectorAll('button:not([disabled])')
-    if (!focusable.length) return
-    const first = focusable[0]
-    const last = focusable[focusable.length - 1]
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault()
-      last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault()
-      first.focus()
-    }
-  }
-}
-
-watch(() => dialog.open, async (isOpen) => {
-  if (isOpen) {
-    const active = document.activeElement
-    previouslyFocused = active && active !== document.body ? active : lastPressed
-    document.addEventListener('keydown', onKeydown)
-    await nextTick()
-    // Focus "Cancel" so that a stray Enter cannot delete anything
-    panelRef.value?.querySelector('.btn-cancel')?.focus()
-  } else {
-    document.removeEventListener('keydown', onKeydown)
-    previouslyFocused?.focus?.()
-    previouslyFocused = null
-  }
-})
-
-onMounted(() => document.addEventListener('pointerdown', rememberPressed, true))
-
-onBeforeUnmount(() => {
-  document.removeEventListener('keydown', onKeydown)
-  document.removeEventListener('pointerdown', rememberPressed, true)
-})
+// Focus "Cancel" first, so that a stray Enter cannot delete anything
+useFocusTrap({ isOpen: () => dialog.open, panelRef, onEscape: cancel, initialFocus: '.btn-cancel' })
 </script>
 
 <template>

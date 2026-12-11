@@ -149,23 +149,34 @@ Notes from the work:
 
 **Goal:** users can change their tools in the app.
 
-- [ ] **Extract the focus trap** from `DialogHost.vue` into `useFocusTrap`, so the confirmation dialog and the tools dialog share it. Keep `DialogHost.test.js` green.
-- [ ] **`ToolsDialog.vue`:** one row per tool with icon, name, description, shortcut, "New" badge, Move up and Move down buttons, and a switch with `role="switch"`. Enabled tools come first, hidden ones below under "Not in your book". The last enabled switch is disabled, with a visible hint. Starter sets Writer, Planner, Developer and Everything sit at the top. The footer says "Saved in your diary database" and follows the real save status. "Done" closes.
-- [ ] **Starter set definitions** live in the registry file, as lists of ids, so tests can check that they only name real tools.
-- [ ] **Tab column:**
+- [x] **Extract the focus trap** from `DialogHost.vue` into `useFocusTrap`, so the confirmation dialog and the tools dialog share it. Keep `DialogHost.test.js` green.
+- [x] **`ToolsDialog.vue`:** one row per tool with icon, name, description, shortcut, "New" badge, Move up and Move down buttons, and a switch with `role="switch"`. Enabled tools come first, hidden ones below under "Not in your book". The last enabled switch is disabled, with a visible hint. Starter sets Writer, Planner, Developer and Everything sit at the top. The footer says "Saved in your diary database" and follows the real save status. "Done" closes.
+- [x] **Starter set definitions** live in the registry file, as lists of ids, so tests can check that they only name real tools.
+- [x] **Tab column:**
   - a "Tools" tab at the bottom edge opens the dialog
   - with more than six enabled tools, show five and a "+N more" tab that also opens the dialog
   - the active tab still shows its name, the others show a tooltip with name and shortcut
-- [ ] **"New" badge logic:** `seen` ids are part of the settings, so a badge disappears once the dialog has been opened with that tool listed.
-- [ ] **Narrow screens:** the tabs become a horizontally scrollable bottom bar with "Tools" at its end, and the dialog opens as a bottom sheet.
-- [ ] **Keyboard and accessibility:** Escape closes, the focus returns to the Tools tab, the dialog has a label and a description, the reorder buttons have names, and the switches report their state.
-- [ ] **Tests:**
+- [x] **"New" badge logic:** `seen` ids are part of the settings, so a badge disappears once the dialog has been opened with that tool listed.
+- [x] **Narrow screens:** the tabs become a horizontally scrollable bottom bar with "Tools" at its end, and the dialog opens as a bottom sheet.
+- [x] **Keyboard and accessibility:** Escape closes, the focus returns to the Tools tab, the dialog has a label and a description, the reorder buttons have names, and the switches report their state.
+- [x] **Tests:**
   - component tests for the dialog: toggling, locking the last tool, moving, presets, "New" badge
   - E2E `tools.spec.js`: a change survives a reload (proof that it is in the database), reordering, the locked last tool, presets, a hidden tool's data is still there after turning it back on, shortcuts follow the enabled set, overflow with seven tools, bottom sheet on a narrow screen, night mode
   - add the dialog and the overflow state to `accessibility.spec.js`
   - screenshots for `tests.md`
 
 **Done when:** the whole flow works with the mouse and with the keyboard only, and the axe scan reports no violations.
+
+**Result (done):** unit 455, Chromium 158, production 13, Firefox 62, WebKit 61 (1 skipped, as before), all green. The dialog and the overflow state are in the axe scan (day, night, bottom sheet).
+
+Notes from the work:
+
+- `useFocusTrap` also returns the focus when a dialog is removed while open, which is how the tools dialog hands the focus back to the Tools tab.
+- The overflow ("+N more") cannot be reached with four real tools, so a unit test with eight made-up tools covers it (`App.overflow.test.js`); a browser test follows once Calendar and Links exist.
+- The "New" dot on the Tools tab was added: it shows while a tool exists that the diary has not looked at yet.
+- The switches are a real `input type=checkbox role=switch` laid over the slider, so mouse, touch and keyboard all work.
+- Starter sets only name tools that exist; Calendar and Links join them in phase 6.
+- Screenshots in `docs/tests` were regenerated on purpose: the Tools tab is now part of every picture.
 
 ---
 

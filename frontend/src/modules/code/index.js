@@ -5,6 +5,7 @@ export default {
   id: 'code',
   label: 'Code',
   short: 'Code',
+  description: 'Save code snippets with highlighting.',
   defaultOn: true,
   shortcut: 4,
   icon: 'M8 8l-4 4 4 4M16 8l4 4-4 4M13 6l-2 12',

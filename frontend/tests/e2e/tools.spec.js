@@ -3,7 +3,7 @@ import { api, goTo, openApp, resetData, seed, setTools, shot } from './helpers'
 
 test.beforeEach(async () => { await resetData() })
 
-const tabNames = (page) => page.locator('.tab').evaluateAll(tabs => tabs.map(t => t.getAttribute('aria-label')))
+const tabNames = (page) => page.locator('.tab:not(.tab-tools)').evaluateAll(tabs => tabs.map(t => t.getAttribute('aria-label')))
 
 test.describe('the tools of a diary', () => {
   test('shows all four tools while nothing has been chosen', async ({ page }) => {
@@ -153,5 +153,146 @@ test.describe('when the settings cannot be loaded', () => {
     await openApp(page)
 
     expect(await tabNames(page)).toEqual(['Notebook', 'Drawing', 'Todos', 'Code'])
+  })
+})
+
+const dialog = (page) => page.getByRole('dialog', { name: 'Your tools' })
+const openDialog = (page) => page.getByRole('button', { name: 'Choose tools' }).click()
+
+test.describe('choosing tools in the app', () => {
+  test.beforeEach(async ({ page }) => {
+    await seed()
+    await openApp(page)
+  })
+
+  test('opens from the Tools tab and closes with Done', async ({ page }) => {
+    await openDialog(page)
+    await expect(dialog(page)).toBeVisible()
+    await shot(page, 'tools-dialog')
+
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+    await expect(dialog(page)).toHaveCount(0)
+  })
+
+  test('closes with Escape and returns the focus to the Tools tab', async ({ page }) => {
+    await openDialog(page)
+    await page.keyboard.press('Escape')
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Choose tools' })).toBeFocused()
+  })
+
+  test('keeps the keyboard inside the dialog', async ({ page }) => {
+    await openDialog(page)
+    for (let i = 0; i < 40; i++) {
+      await page.keyboard.press('Tab')
+      expect(await page.evaluate(() => !!document.activeElement.closest('[role="dialog"]'))).toBe(true)
+    }
+  })
+
+  test('hides a tool, and the choice survives a reload because it is in the database', async ({ page }) => {
+    await openDialog(page)
+    await dialog(page).getByRole('switch', { name: 'Show Drawing' }).click()
+    await expect(page.locator('.tab[aria-label="Drawing"]')).toHaveCount(0)
+
+    await page.waitForResponse(r => r.url().endsWith('/settings') && r.request().method() === 'PUT')
+    expect((await api.get('settings')).tools.enabled).toEqual(['notebook', 'todo', 'code'])
+
+    await page.reload()
+    await page.waitForSelector('.pg-body')
+    expect(await tabNames(page)).toEqual(['Notebook', 'Todos', 'Code'])
+  })
+
+  test('shows a hidden tool again with its data untouched', async ({ page }) => {
+    const before = (await api.list('todos')).length
+    await openDialog(page)
+    await dialog(page).getByRole('switch', { name: 'Show Todos' }).click()
+    await dialog(page).getByRole('switch', { name: 'Show Todos' }).click()
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+
+    await goTo(page, 'Todos')
+    expect((await api.list('todos')).length).toBe(before)
+    await expect(page.locator('.todo-item').first()).toBeVisible()
+  })
+
+  test('locks the last tool and explains it', async ({ page }) => {
+    await openDialog(page)
+    for (const name of ['Drawing', 'Todos', 'Code']) await dialog(page).getByRole('switch', { name: `Show ${name}` }).click()
+
+    await expect(dialog(page).getByRole('switch', { name: 'Show Notebook' })).toBeDisabled()
+    await expect(dialog(page)).toContainText('At least one tool has to stay in your book')
+    expect(await tabNames(page)).toEqual(['Notebook'])
+  })
+
+  test('reorders the tabs with the buttons, using only the keyboard', async ({ page }) => {
+    await openDialog(page)
+    await dialog(page).getByRole('button', { name: 'Move Notebook down' }).focus()
+    await page.keyboard.press('Enter')
+
+    expect(await tabNames(page)).toEqual(['Drawing', 'Notebook', 'Todos', 'Code'])
+    await expect(dialog(page).getByRole('button', { name: 'Move Notebook down' })).toBeFocused()
+
+    await page.waitForResponse(r => r.url().endsWith('/settings') && r.request().method() === 'PUT')
+    await page.reload()
+    await page.waitForSelector('.pg-body')
+    expect(await tabNames(page)).toEqual(['Drawing', 'Notebook', 'Todos', 'Code'])
+  })
+
+  test('applies a starter set', async ({ page }) => {
+    await openDialog(page)
+    await dialog(page).getByRole('button', { name: /Developer/ }).click()
+    expect((await tabNames(page)).sort()).toEqual(['Code', 'Notebook', 'Todos'])
+    await expect(dialog(page).getByRole('button', { name: /Developer/ })).toHaveAttribute('aria-pressed', 'true')
+
+    await dialog(page).getByRole('button', { name: /Everything/ }).click()
+    expect(await tabNames(page)).toHaveLength(4)
+  })
+
+  test('a tool switched on later loads its data', async ({ page }) => {
+    await openDialog(page)
+    await dialog(page).getByRole('switch', { name: 'Show Todos' }).click()
+    await dialog(page).getByRole('switch', { name: 'Show Todos' }).click()
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+    await goTo(page, 'Todos')
+    await expect(page.locator('.new-input')).toBeVisible()
+  })
+
+  test('shortcuts follow the tools that are shown', async ({ page }) => {
+    await openDialog(page)
+    await dialog(page).getByRole('switch', { name: 'Show Drawing' }).click()
+    await dialog(page).getByRole('button', { name: 'Done' }).click()
+
+    await page.keyboard.press('Alt+2')
+    await expect(page.locator('.book')).toHaveAttribute('data-tool', 'notebook')
+    await page.keyboard.press('Alt+3')
+    await expect(page.locator('.book')).toHaveAttribute('data-tool', 'todo')
+  })
+
+  test('works in night mode', async ({ page }) => {
+    await page.getByLabel('Night mode').check()
+    await openDialog(page)
+    await expect(dialog(page)).toBeVisible()
+    await shot(page, 'tools-dialog-night')
+  })
+
+  test('becomes a bottom sheet on a narrow screen', async ({ page }) => {
+    await page.setViewportSize({ width: 420, height: 820 })
+    await openDialog(page)
+
+    const box = await dialog(page).boundingBox()
+    expect(box.width).toBeGreaterThan(400)
+    expect(box.y + box.height).toBeGreaterThan(800)
+    await shot(page, 'tools-dialog-narrow')
+  })
+
+  test('the tab column has the Tools tab below the tools', async ({ page }) => {
+    const tools = await page.locator('.tab[aria-label="Code"]').boundingBox()
+    const tab = await page.getByRole('button', { name: 'Choose tools' }).boundingBox()
+    expect(tab.y).toBeGreaterThan(tools.y + tools.height - 1)
+  })
+
+  test('on a narrow screen the Tools tab is the last one in the bar', async ({ page }) => {
+    await page.setViewportSize({ width: 420, height: 820 })
+    const last = await page.locator('.tabs .tab').last().getAttribute('aria-label')
+    expect(last).toBe('Choose tools')
   })
 })

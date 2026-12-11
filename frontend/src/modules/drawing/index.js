@@ -6,6 +6,7 @@ export default {
   id: 'drawing',
   label: 'Drawing',
   short: 'Draw',
+  description: 'Sketch ideas on a canvas.',
   defaultOn: true,
   shortcut: 2,
   icon: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3',

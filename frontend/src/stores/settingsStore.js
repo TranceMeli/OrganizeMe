@@ -61,6 +61,8 @@ export const useSettingsStore = defineStore('settings', {
   getters: {
     // The tabs, in the user's order
     enabledIds: (state) => state.order.filter(id => state.enabled.includes(id)),
+    // Tools that exist in this version but whose "New" badge has not been dismissed yet
+    unseenIds: (state) => state.order.filter(id => !state.seen.includes(id)),
     snapshot: (state) => ({
       order: [...state.order],
       enabled: [...state.enabled],

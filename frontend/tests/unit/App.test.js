@@ -116,7 +116,7 @@ describe('start-up', () => {
 describe('tabs', () => {
   it('has one labelled tab per tool, and the notebook is current', async () => {
     const wrapper = await mountApp()
-    const tabs = wrapper.findAll('.tab')
+    const tabs = wrapper.findAll('.tab:not(.tab-tools)')
 
     expect(tabs.map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Drawing', 'Todos', 'Code'])
     expect(tabs[0].attributes('aria-current')).toBe('page')
@@ -125,7 +125,7 @@ describe('tabs', () => {
 
   it('switches the tool, its pages and its accent when a tab is clicked', async () => {
     const wrapper = await mountApp()
-    await wrapper.findAll('.tab')[2].trigger('click')
+    await wrapper.findAll('.tab:not(.tab-tools)')[2].trigger('click')
     // The pages of a tool are loaded the first time it opens
     await flushPromises()
 
@@ -137,20 +137,20 @@ describe('tabs', () => {
 
   it('shows the counts of the current tool', async () => {
     const wrapper = await mountApp()
-    await wrapper.findAll('.tab')[2].trigger('click')
+    await wrapper.findAll('.tab:not(.tab-tools)')[2].trigger('click')
     expect(wrapper.findAll('.pg-sub')[1].text()).toBe('1 open')
   })
 
   it('gives every tab a tooltip with its shortcut, except the current one', async () => {
     const wrapper = await mountApp()
-    const tips = wrapper.findAll('.tip').map(t => t.text())
+    const tips = wrapper.findAll('.tab-slot:not(.tab-slot-tools) .tip').map(t => t.text())
 
     expect(tips).toEqual(['Drawing · Alt+2', 'Todos · Alt+3', 'Code · Alt+4'])
   })
 
   it('declares the shortcut for assistive technology', async () => {
     const wrapper = await mountApp()
-    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-keyshortcuts'))).toEqual(['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4'])
+    expect(wrapper.findAll('.tab:not(.tab-tools)').map(t => t.attributes('aria-keyshortcuts'))).toEqual(['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4'])
   })
 })
 
@@ -245,7 +245,7 @@ describe('empty states', () => {
   ])('tab %i shows its own empty state', async (index, service, method, headline) => {
     service[method].mockResolvedValue([])
     const wrapper = await mountApp()
-    await wrapper.findAll('.tab')[index].trigger('click')
+    await wrapper.findAll('.tab:not(.tab-tools)')[index].trigger('click')
 
     expect(wrapper.find('.empty-state h3').text()).toBe(headline)
   })
@@ -253,7 +253,7 @@ describe('empty states', () => {
   it('does not replace the todo editor, which already invites input', async () => {
     todos.getTodos.mockResolvedValue([])
     const wrapper = await mountApp()
-    await wrapper.findAll('.tab')[2].trigger('click')
+    await wrapper.findAll('.tab:not(.tab-tools)')[2].trigger('click')
     await flushPromises()
 
     expect(wrapper.find('.empty-state').exists()).toBe(false)
@@ -320,7 +320,7 @@ describe('appearance settings', () => {
 
   it('remembers the active tool for the next visit', async () => {
     const wrapper = await mountApp()
-    await wrapper.findAll('.tab')[3].trigger('click')
+    await wrapper.findAll('.tab:not(.tab-tools)')[3].trigger('click')
     expect(JSON.parse(localStorage.getItem('organizeme-ui')).tool).toBe('code')
 
     wrapper.unmount()
@@ -341,7 +341,7 @@ describe('appearance settings', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked)
 
     const wrapper = await mountApp()
-    await wrapper.findAll('.tab')[2].trigger('click')
+    await wrapper.findAll('.tab:not(.tab-tools)')[2].trigger('click')
     await wrapper.find('.switch input').setValue(true)
 
     expect(wrapper.find('.book').attributes('data-tool')).toBe('todo')
@@ -419,7 +419,7 @@ describe('narrow screens', () => {
   it('goes back to the writing page when the tool changes', async () => {
     const wrapper = await mountApp()
     await wrapper.findAll('.page-switch button')[1].trigger('click')
-    await wrapper.findAll('.tab')[1].trigger('click')
+    await wrapper.findAll('.tab:not(.tab-tools)')[1].trigger('click')
 
     expect(wrapper.findAll('.pg')[0].isVisible()).toBe(true)
   })
@@ -433,7 +433,7 @@ describe('narrow screens', () => {
 
   it('has no tooltips, because the tabs carry labels', async () => {
     const wrapper = await mountApp()
-    expect(wrapper.findAll('.tab-label')).toHaveLength(4)
+    expect(wrapper.findAll('.tab:not(.tab-tools) .tab-label')).toHaveLength(4)
   })
 
   it('reacts when the window is resized across the breakpoint', async () => {
@@ -456,7 +456,7 @@ describe('chosen tools', () => {
 
   it('shows all four tools for a diary that has not chosen yet', async () => {
     const wrapper = await mountApp()
-    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Drawing', 'Todos', 'Code'])
+    expect(wrapper.findAll('.tab:not(.tab-tools)').map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Drawing', 'Todos', 'Code'])
   })
 
   it('shows only the chosen tools, in the saved order', async () => {
@@ -465,7 +465,7 @@ describe('chosen tools', () => {
     }))
     const wrapper = await mountApp()
 
-    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Code', 'Todos'])
+    expect(wrapper.findAll('.tab:not(.tab-tools)').map(t => t.attributes('aria-label'))).toEqual(['Code', 'Todos'])
   })
 
   it('never asks the server for the data of a hidden tool', async () => {
@@ -522,7 +522,7 @@ describe('chosen tools', () => {
     }))
     const wrapper = await mountApp()
 
-    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Todos'])
+    expect(wrapper.findAll('.tab:not(.tab-tools)').map(t => t.attributes('aria-label'))).toEqual(['Todos'])
   })
 
   it('shows a tool, and loads its data once, when it is switched on later', async () => {
@@ -533,7 +533,7 @@ describe('chosen tools', () => {
     useSettingsStore(wrapper.pinia).toggle('drawing')
     await flushPromises()
 
-    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Drawing'])
+    expect(wrapper.findAll('.tab:not(.tab-tools)').map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Drawing'])
     expect(drawings.getDrawings).toHaveBeenCalledTimes(1)
 
     useSettingsStore(wrapper.pinia).toggle('drawing')
@@ -544,7 +544,7 @@ describe('chosen tools', () => {
 
   it('hands over to the first remaining tool when the open one is hidden', async () => {
     const wrapper = await mountApp()
-    await wrapper.findAll('.tab')[2].trigger('click')
+    await wrapper.findAll('.tab:not(.tab-tools)')[2].trigger('click')
     expect(wrapper.find('.book').attributes('data-tool')).toBe('todo')
 
     useSettingsStore(wrapper.pinia).toggle('todo')
@@ -572,7 +572,7 @@ describe('chosen tools', () => {
     const wrapper = await mountApp()
 
     expect(wrapper.find('.load-error').exists()).toBe(true)
-    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Todos', 'Code'])
+    expect(wrapper.findAll('.tab:not(.tab-tools)').map(t => t.attributes('aria-label'))).toEqual(['Todos', 'Code'])
     expect(entries.getEntries).not.toHaveBeenCalled()
   })
 
@@ -587,5 +587,64 @@ describe('chosen tools', () => {
 
     expect(wrapper.find('.load-error').exists()).toBe(false)
     expect(entries.getEntries).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('tools dialog', () => {
+  it('has a Tools tab at the end of the tab column that opens the dialog', async () => {
+    const wrapper = await mountApp()
+    const tab = wrapper.find('.tab-tools')
+    expect(tab.attributes('aria-label')).toBe('Choose tools')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+    await tab.trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+  })
+
+  it('closes with Done and gives the focus back to the Tools tab', async () => {
+    const wrapper = await mountApp()
+    wrapper.find('.tab-tools').element.focus()
+    await wrapper.find('.tab-tools').trigger('click')
+    await flushPromises()
+
+    await wrapper.find('.btn-done').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.find('.tab-tools').element)
+  })
+
+  it('does not switch tools with Alt+digit while the dialog is open', async () => {
+    const wrapper = await mountApp()
+    await wrapper.find('.tab-tools').trigger('click')
+    press('Digit3')
+    await flushPromises()
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('notebook')
+  })
+
+  it('shows a tab for a tool as soon as it is switched on in the dialog', async () => {
+    settingsService.getSettings.mockResolvedValue({ tools: { order: ['notebook', 'drawing', 'todo', 'code'], enabled: ['notebook'], seen: [], welcomed: true } })
+    const wrapper = await mountApp()
+    await wrapper.find('.tab-tools').trigger('click')
+    await wrapper.find('[data-tool="todo"] input').trigger('change')
+    await flushPromises()
+
+    expect(wrapper.findAll('.tab:not(.tab-tools)').map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Todos'])
+  })
+
+  it('marks the Tools tab while a tool has not been looked at, and clears it once the dialog was open', async () => {
+    settingsService.getSettings.mockResolvedValue({ tools: { order: ['notebook', 'drawing', 'todo', 'code'], enabled: ['notebook'], seen: ['notebook'], welcomed: true } })
+    const wrapper = await mountApp()
+    expect(wrapper.find('.tab-dot').exists()).toBe(true)
+
+    await wrapper.find('.tab-tools').trigger('click')
+    await wrapper.find('.btn-done').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.tab-dot').exists()).toBe(false)
+  })
+
+  it('has no dot for a diary that has seen every tool', async () => {
+    const wrapper = await mountApp()
+    expect(wrapper.find('.tab-dot').exists()).toBe(false)
   })
 })

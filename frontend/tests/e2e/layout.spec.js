@@ -25,8 +25,8 @@ test.describe('tabs and shortcuts', () => {
 
   test('only the current tab shows its name', async ({ page }) => {
     await expect(page.locator('.tab.active .tab-label')).toBeVisible()
-    await expect(page.locator('.tab:not(.active) .tab-label')).toHaveCount(3)
-    for (const label of await page.locator('.tab:not(.active) .tab-label').all()) {
+    await expect(page.locator('.tab:not(.active):not(.tab-tools) .tab-label')).toHaveCount(3)
+    for (const label of await page.locator('.tab:not(.active):not(.tab-tools) .tab-label').all()) {
       await expect(label).toBeHidden()
     }
   })
@@ -53,6 +53,8 @@ test.describe('tabs and shortcuts', () => {
 
   test('Alt+N in the todos jumps to the new todo field', async ({ page }) => {
     await page.keyboard.press('Alt+3')
+    // The page loads lazily: there is no field to focus until it has arrived
+    await expect(page.locator('.new-input')).toBeVisible()
     await page.keyboard.press('Alt+n')
     await expect(page.locator('.new-input')).toBeFocused()
   })
@@ -196,7 +198,7 @@ test.describe('narrow screens', () => {
   })
 
   test('labels every tool in the bottom bar', async ({ page }) => {
-    await expect(page.locator('.tab-label')).toHaveText(['Notebook', 'Drawing', 'Todos', 'Code'])
+    await expect(page.locator('.tab-label')).toHaveText(['Notebook', 'Drawing', 'Todos', 'Code', 'Tools'])
     for (const label of await page.locator('.tab-label').all()) await expect(label).toBeVisible()
   })
 

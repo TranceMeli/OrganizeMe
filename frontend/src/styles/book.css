@@ -195,6 +195,14 @@
 .tab.active { width: auto; min-width: 56px; }
 .tab.active .tab-label { display: inline; }
 
+.tab-slot-tools { top: auto; bottom: 22px; }
+.tab-tools { --tab: var(--muted); --tab-hover: var(--text); }
+.tab-more { font-weight: 700; font-size: var(--fs-sm); }
+.tab-dot {
+  position: absolute; top: 6px; right: 8px; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--ribbon); border: 1px solid var(--on-accent);
+}
+
 .tip {
   position: absolute;
   right: calc(100% + 6px);
@@ -273,12 +281,16 @@
   gap: 6px;
   margin-top: 10px;
   pointer-events: auto;
+  /* Many tools scroll sideways instead of squeezing */
+  overflow-x: auto;
 }
 
 .layout.narrow .tab-slot {
   position: static;
-  flex: 1;
+  flex: 1 0 72px;
 }
+
+.layout.narrow .tab-slot-tools { bottom: auto; }
 
 /* Labels are shown here: there is room, and icons alone are easy to misread */
 .layout.narrow .tab {

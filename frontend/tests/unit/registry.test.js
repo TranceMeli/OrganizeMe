@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { createPinia, setActivePinia } from 'pinia'
-import { tools, toolById } from '@/modules/registry'
+import { starterSets, tools, toolById } from '@/modules/registry'
 import { readTokens } from './helpers/contrast'
 
 // Every tool describes itself in a manifest, and App.vue only works through the registry.
@@ -115,5 +115,31 @@ describe('colours of a tool', () => {
       .map(key => key.match(/^tool-([a-z][a-z0-9]*(?:-[a-z0-9]+)*?)(?:-hover)?$/)?.[1])
       .filter(id => id && !ids.has(id))
     expect(orphans).toEqual([])
+  })
+})
+
+describe('starter sets', () => {
+  it('only name tools that exist', () => {
+    for (const set of starterSets) {
+      for (const id of set.tools) expect(toolById(id), `${set.id} names ${id}`).toBeDefined()
+    }
+  })
+
+  it('switch on at least one tool, without repeats', () => {
+    for (const set of starterSets) {
+      expect(set.tools.length, set.id).toBeGreaterThan(0)
+      expect(new Set(set.tools).size, set.id).toBe(set.tools.length)
+    }
+  })
+
+  it('have unique ids, and "everything" really is every tool', () => {
+    expect(new Set(starterSets.map(s => s.id)).size).toBe(starterSets.length)
+    expect([...starterSets.find(s => s.id === 'everything').tools].sort()).toEqual(tools.map(t => t.id).sort())
+  })
+})
+
+describe('tool descriptions', () => {
+  it('every tool says in a sentence what it is for', () => {
+    for (const tool of tools) expect(tool.description, tool.id).toMatch(/^[A-Z].*\.$/)
   })
 })

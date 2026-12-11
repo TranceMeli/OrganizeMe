@@ -10,3 +10,14 @@ import code from './code'
 export const tools = [notebook, drawing, todo, code]
 
 export const toolById = (id) => tools.find(tool => tool.id === id)
+
+/**
+ * Starter sets for the tools dialog and the welcome page: a name, a line of explanation and the
+ * ids of the tools it switches on. Only ids of tools that exist belong here, a test checks it.
+ */
+export const starterSets = [
+  { id: 'writer', label: 'Writer', note: 'Notes and sketches', tools: ['notebook', 'drawing'] },
+  { id: 'planner', label: 'Planner', note: 'Todos and notes', tools: ['todo', 'notebook'] },
+  { id: 'developer', label: 'Developer', note: 'Code, todos and notes', tools: ['code', 'todo', 'notebook'] },
+  { id: 'everything', label: 'Everything', note: 'Every tool', tools: tools.map(tool => tool.id) }
+]

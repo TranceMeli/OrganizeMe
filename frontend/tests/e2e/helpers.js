@@ -21,6 +21,7 @@ async function call(method, route, body) {
 }
 
 export const api = {
+  get: (path) => call('GET', `/${path}`),
   list: (collection) => call('GET', `/${collection}`),
   create: (collection, item) => call('POST', `/${collection}`, item),
   update: (collection, id, item) => call('PUT', `/${collection}/${id}`, item)

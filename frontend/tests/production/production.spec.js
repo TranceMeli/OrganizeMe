@@ -16,7 +16,7 @@ test.describe('production build', () => {
 
     await expect(page).toHaveTitle('OrganizeMe')
     await expect(page.locator('.pg-head h2').first()).toHaveText('Today')
-    await expect(page.locator('.tab')).toHaveCount(4)
+    await expect(page.locator('.tab:not(.tab-tools)')).toHaveCount(4)
     await shot(page, 'production-notebook')
   })
 

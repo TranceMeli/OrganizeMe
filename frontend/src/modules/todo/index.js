@@ -5,6 +5,7 @@ export default {
   id: 'todo',
   label: 'Todos',
   short: 'To do',
+  description: 'Keep a list of things to do.',
   defaultOn: true,
   shortcut: 3,
   icon: 'M5 7l2 2 3-3M5 15l2 2 3-3M13 8h6M13 16h6',

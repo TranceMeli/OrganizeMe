@@ -5,6 +5,7 @@ export default {
   id: 'todo',
   label: 'Todos',
   short: 'To do',
+  defaultOn: true,
   shortcut: 3,
   icon: 'M5 7l2 2 3-3M5 15l2 2 3-3M13 8h6M13 16h6',
   left: lazyPage(() => import('./components/TodoEditor.vue')),

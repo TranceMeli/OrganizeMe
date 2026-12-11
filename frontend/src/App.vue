@@ -1,14 +1,22 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { tools } from './modules/registry'
+import { useSettingsStore } from './stores/settingsStore'
 import DialogHost from './components/DialogHost.vue'
 import SaveStatus from './components/SaveStatus.vue'
 import EmptyState from './components/EmptyState.vue'
 import PageSkeleton from './components/PageSkeleton.vue'
 import { dialog } from './composables/useDialog'
 
-// Stores belong to the app instance, so they are created here from the registry
-const modules = tools.map(tool => ({ ...tool, store: tool.useStore() }))
+const settings = useSettingsStore()
+
+// Stores belong to the app instance, so they are created here from the registry, for every tool.
+// Which of them are shown is up to the settings; the others stay empty and never ask the server.
+const everyTool = tools.map(tool => ({ ...tool, store: tool.useStore() }))
+const toolById = Object.fromEntries(everyTool.map(tool => [tool.id, tool]))
+
+// The tools the user has chosen, in the order of their tabs
+const modules = computed(() => settings.enabledIds.map(id => toolById[id]))
 
 const STORAGE_KEY = 'organizeme-ui'
 const MIN_W = 760
@@ -23,7 +31,7 @@ function loadUi() {
 }
 
 const saved = loadUi()
-const activeModule = ref(modules.some(m => m.id === saved.tool) ? saved.tool : modules[0].id)
+const activeModule = ref(modules.value.some(m => m.id === saved.tool) ? saved.tool : modules.value[0].id)
 const darkMode = ref(!!saved.dark)
 const easyRead = ref(!!saved.easyRead)
 const bookW = ref(saved.w || 0)
@@ -42,7 +50,8 @@ function saveUi() {
   } catch { /* storage can be blocked, the app works without it */ }
 }
 
-const current = computed(() => modules.find(m => m.id === activeModule.value))
+// Falls back to the first tool for the moment between a change of the tools and the watcher below
+const current = computed(() => modules.value.find(m => m.id === activeModule.value) ?? modules.value[0])
 // `empty` is shown instead of the editor while the tool has no items
 const showEmpty = computed(() => {
   const tool = current.value
@@ -90,10 +99,24 @@ function gripUp() {
   resizing.value = false
 }
 
+// Each tool is loaded once, when it is first shown. A failed load is forgotten, so Try again repeats it.
+const requested = new Set()
+
+function ensureLoaded(tool) {
+  if (requested.has(tool.id)) return Promise.resolve()
+  requested.add(tool.id)
+  return tool.load(tool.store).catch((err) => {
+    requested.delete(tool.id)
+    throw err
+  })
+}
+
 async function load() {
   loadError.value = false
   try {
-    await Promise.all(modules.map(tool => tool.load(tool.store)))
+    // The settings come first: they decide which tools have anything to load
+    await settings.load()
+    await Promise.all(modules.value.map(ensureLoaded))
   } catch (err) {
     loadError.value = true
     console.error(err)
@@ -105,7 +128,7 @@ async function load() {
 function onKeydown(e) {
   if (!e.altKey || e.ctrlKey || e.metaKey || dialog.open) return
 
-  const target = modules.find(tool => e.code === `Digit${tool.shortcut}`)
+  const target = modules.value.find(tool => e.code === `Digit${tool.shortcut}`)
   if (target) {
     e.preventDefault()
     activeModule.value = target.id
@@ -121,6 +144,20 @@ const onNarrowChange = (e) => { narrow.value = e.matches }
 
 // Start on the writing page whenever the tool changes, so the narrow layout never opens on a stale page
 watch(activeModule, () => { page.value = 'write' })
+
+// A tool that is hidden while it is open hands over to the first tool that is still shown
+watch(() => settings.enabledIds, (ids) => {
+  if (!ids.includes(activeModule.value)) activeModule.value = ids[0]
+
+  // A tool that is switched on later has not been loaded yet
+  if (!settings.loaded) return
+  for (const id of ids) {
+    ensureLoaded(toolById[id]).catch((err) => {
+      loadError.value = true
+      console.error(err)
+    })
+  }
+})
 watch([darkMode, easyRead, activeModule, bookW, bookH], saveUi)
 
 onMounted(() => {

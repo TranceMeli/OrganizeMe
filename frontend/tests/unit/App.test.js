@@ -26,11 +26,14 @@ vi.mock('@/modules/entries/services/entryService', () => ({ getEntries: vi.fn(),
 vi.mock('@/modules/drawing/services/drawingService', () => ({ getDrawings: vi.fn(), createDrawing: vi.fn(), updateDrawing: vi.fn(), deleteDrawing: vi.fn() }))
 vi.mock('@/modules/todo/services/todoService', () => ({ getTodos: vi.fn(), createTodo: vi.fn(), updateTodo: vi.fn(), deleteTodo: vi.fn() }))
 vi.mock('@/modules/code/services/codeService', () => ({ getSnippets: vi.fn(), createSnippet: vi.fn(), updateSnippet: vi.fn(), deleteSnippet: vi.fn() }))
+vi.mock('@/services/settingsService', () => ({ getSettings: vi.fn(), saveSettings: vi.fn() }))
 
 const entries = await import('@/modules/entries/services/entryService')
 const drawings = await import('@/modules/drawing/services/drawingService')
 const todos = await import('@/modules/todo/services/todoService')
 const snippets = await import('@/modules/code/services/codeService')
+const settingsService = await import('@/services/settingsService')
+const { useSettingsStore } = await import('@/stores/settingsStore')
 const { default: App } = await import('@/App.vue')
 
 const entry = { id: 'e1', title: 'Shopping list', content: '<p>x</p>', mode: 'richtext', created_at: '2026-11-17 10:00:00' }
@@ -40,7 +43,9 @@ const entry = { id: 'e1', title: 'Shopping list', content: '<p>x</p>', mode: 'ri
 const mounted = []
 
 async function mountApp() {
-  const wrapper = mount(App, { global: { plugins: [createPinia()] }, attachTo: document.body })
+  const pinia = createPinia()
+  const wrapper = mount(App, { global: { plugins: [pinia] }, attachTo: document.body })
+  wrapper.pinia = pinia
   mounted.push(wrapper)
   await flushPromises()
   return wrapper
@@ -60,6 +65,9 @@ beforeEach(() => {
   drawings.getDrawings.mockResolvedValue([{ id: 'd1', title: 'Sketch', data: '' }])
   todos.getTodos.mockResolvedValue([{ id: 't1', title: 'A', done: 0 }, { id: 't2', title: 'B', done: 1 }])
   snippets.getSnippets.mockResolvedValue([{ id: 's1', title: 'Fib', code: '', language: 'javascript' }])
+  // A diary that has not chosen its tools yet: the server has no settings
+  settingsService.getSettings.mockResolvedValue({})
+  settingsService.saveSettings.mockResolvedValue()
 })
 
 describe('start-up', () => {
@@ -440,5 +448,144 @@ describe('narrow screens', () => {
     mql.change(false)
     await flushPromises()
     expect(wrapper.find('.page-switch').exists()).toBe(false)
+  })
+})
+
+describe('chosen tools', () => {
+  const chosen = (tools) => ({ tools: { order: ['notebook', 'drawing', 'todo', 'code'], seen: [], welcomed: true, ...tools } })
+
+  it('shows all four tools for a diary that has not chosen yet', async () => {
+    const wrapper = await mountApp()
+    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Drawing', 'Todos', 'Code'])
+  })
+
+  it('shows only the chosen tools, in the saved order', async () => {
+    settingsService.getSettings.mockResolvedValue(chosen({
+      order: ['code', 'todo', 'notebook', 'drawing'], enabled: ['todo', 'code']
+    }))
+    const wrapper = await mountApp()
+
+    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Code', 'Todos'])
+  })
+
+  it('never asks the server for the data of a hidden tool', async () => {
+    settingsService.getSettings.mockResolvedValue(chosen({ enabled: ['todo', 'code'] }))
+    await mountApp()
+
+    expect(todos.getTodos).toHaveBeenCalledTimes(1)
+    expect(snippets.getSnippets).toHaveBeenCalledTimes(1)
+    expect(entries.getEntries).not.toHaveBeenCalled()
+    expect(drawings.getDrawings).not.toHaveBeenCalled()
+  })
+
+  it('loads the settings before it loads any data', async () => {
+    const order = []
+    settingsService.getSettings.mockImplementation(async () => { order.push('settings'); return {} })
+    entries.getEntries.mockImplementation(async () => { order.push('entries'); return [] })
+    await mountApp()
+
+    expect(order[0]).toBe('settings')
+  })
+
+  it('opens the first chosen tool when the saved one is hidden', async () => {
+    localStorage.setItem('organizeme-ui', JSON.stringify({ tool: 'drawing' }))
+    settingsService.getSettings.mockResolvedValue(chosen({ enabled: ['todo', 'code'] }))
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('todo')
+  })
+
+  it('keeps the shortcut digit of a tool, whatever its place among the tabs', async () => {
+    settingsService.getSettings.mockResolvedValue(chosen({ enabled: ['todo', 'code'] }))
+    const wrapper = await mountApp()
+
+    press('Digit4')
+    await flushPromises()
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('code')
+    expect(wrapper.find('.tab[aria-label="Code"]').attributes('aria-keyshortcuts')).toBe('Alt+4')
+  })
+
+  it('ignores the shortcut of a hidden tool', async () => {
+    settingsService.getSettings.mockResolvedValue(chosen({ enabled: ['todo', 'code'] }))
+    const wrapper = await mountApp()
+    const before = wrapper.find('.book').attributes('data-tool')
+
+    press('Digit1')
+    press('Digit2')
+    await flushPromises()
+    expect(wrapper.find('.book').attributes('data-tool')).toBe(before)
+  })
+
+  it('ignores tools the app does not know', async () => {
+    settingsService.getSettings.mockResolvedValue(chosen({
+      order: ['ghost', 'notebook', 'todo'], enabled: ['ghost', 'todo']
+    }))
+    const wrapper = await mountApp()
+
+    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Todos'])
+  })
+
+  it('shows a tool, and loads its data once, when it is switched on later', async () => {
+    settingsService.getSettings.mockResolvedValue(chosen({ enabled: ['notebook'] }))
+    const wrapper = await mountApp()
+    expect(drawings.getDrawings).not.toHaveBeenCalled()
+
+    useSettingsStore(wrapper.pinia).toggle('drawing')
+    await flushPromises()
+
+    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Drawing'])
+    expect(drawings.getDrawings).toHaveBeenCalledTimes(1)
+
+    useSettingsStore(wrapper.pinia).toggle('drawing')
+    useSettingsStore(wrapper.pinia).toggle('drawing')
+    await flushPromises()
+    expect(drawings.getDrawings, 'a tool that was loaded before is not loaded again').toHaveBeenCalledTimes(1)
+  })
+
+  it('hands over to the first remaining tool when the open one is hidden', async () => {
+    const wrapper = await mountApp()
+    await wrapper.findAll('.tab')[2].trigger('click')
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('todo')
+
+    useSettingsStore(wrapper.pinia).toggle('todo')
+    await flushPromises()
+
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('notebook')
+    expect(wrapper.find('.tab[aria-label="Todos"]').exists()).toBe(false)
+  })
+
+  it('saves a change of the tools', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const wrapper = await mountApp()
+
+    useSettingsStore(wrapper.pinia).toggle('code')
+    await vi.advanceTimersByTimeAsync(500)
+
+    expect(settingsService.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ enabled: ['notebook', 'drawing', 'todo'] }))
+    vi.useRealTimers()
+  })
+
+  it('shows the tabs of the last known settings while the server cannot be reached', async () => {
+    localStorage.setItem('organizeme-tools', JSON.stringify({ order: ['todo', 'code', 'notebook', 'drawing'], enabled: ['todo', 'code'], seen: [], welcomed: true }))
+    settingsService.getSettings.mockRejectedValue(new TypeError('Failed to fetch'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('.load-error').exists()).toBe(true)
+    expect(wrapper.findAll('.tab').map(t => t.attributes('aria-label'))).toEqual(['Todos', 'Code'])
+    expect(entries.getEntries).not.toHaveBeenCalled()
+  })
+
+  it('tries the settings again together with the data', async () => {
+    settingsService.getSettings.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = await mountApp()
+    expect(wrapper.find('.load-error').exists()).toBe(true)
+
+    await wrapper.find('.load-error button').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.load-error').exists()).toBe(false)
+    expect(entries.getEntries).toHaveBeenCalledTimes(1)
   })
 })

@@ -117,18 +117,18 @@ Notes from the work:
 
 **Goal:** the app knows the user's tools, saves changes, and loads data only for enabled tools. There is still no new UI.
 
-- [ ] **`settingsService.js`**, built on the same `api()` helper, so a failed save shows "Couldn't save" with Retry like every other save.
-- [ ] **`settingsStore.js` (Pinia)** with `order`, `enabled`, `welcomed`, `loaded`. Getters: `enabledTools` (ordered, filtered through the registry). Actions: `load()`, `toggle(id)`, `move(id, direction)`, `applyPreset(name)`, `complete(ids)`.
-- [ ] **Rules inside the store, not only in the UI:**
+- [x] **`settingsService.js`**, built on the same `api()` helper, so a failed save shows "Couldn't save" with Retry like every other save.
+- [x] **`settingsStore.js` (Pinia)** with `order`, `enabled`, `welcomed`, `loaded`. Getters: `enabledTools` (ordered, filtered through the registry). Actions: `load()`, `toggle(id)`, `move(id, direction)`, `applyPreset(name)`, `complete(ids)`.
+- [x] **Rules inside the store, not only in the UI:**
   - the last enabled tool cannot be turned off
   - ids the registry does not know are ignored, so a removed tool never breaks the app
   - a tool that exists in the registry but not in the saved settings counts as new and starts disabled
   - changes are saved after a short delay, like the other stores
-- [ ] **Browser copy.** The last known settings are also written to the existing `organizeme-ui` storage entry and used when the request fails at start-up. If the browser blocks storage, the app still works.
-- [ ] **New start-up order in `App.vue`:** load settings first, then load data for the enabled tools only. The skeleton shows until settings are in. The existing "server unreachable" banner covers a failed load.
-- [ ] **Active tool fallback:** if the saved active tool is not enabled, use the first enabled one.
-- [ ] **Shortcuts and tabs** use `enabledTools` only.
-- [ ] **Tests:**
+- [x] **Browser copy.** The last known settings are also written to the existing `organizeme-ui` storage entry and used when the request fails at start-up. If the browser blocks storage, the app still works.
+- [x] **New start-up order in `App.vue`:** load settings first, then load data for the enabled tools only. The skeleton shows until settings are in. The existing "server unreachable" banner covers a failed load.
+- [x] **Active tool fallback:** if the saved active tool is not enabled, use the first enabled one.
+- [x] **Shortcuts and tabs** use `enabledTools` only.
+- [x] **Tests:**
   - store: toggle, last-tool guard, move, presets, unknown ids ignored, new registry tool starts disabled, saves are debounced, a failed save reaches the save indicator
   - `App.test.js`: disabled tools make no request, have no tab and no shortcut, and the fallback tool opens
   - E2E: with a seeded `tools` setting of two tools, only two tabs exist and the other collections are never requested
@@ -136,6 +136,14 @@ Notes from the work:
 **Done when:** the app behaves as before for a database that holds the four default tools, and a hand-edited setting hides tabs.
 
 ---
+
+**Result (done):** unit 422 (was 374), backend 71, new Chromium spec `tools.spec.js` 14 tests, production suite 13, all green.
+
+Notes from the work:
+
+- The browser copy of the settings uses its own key `organizeme-tools`, not `organizeme-ui` as first planned, so a damaged copy cannot affect the other UI state.
+- A diary without saved settings gets the tools marked `defaultOn` in their manifests; nothing is saved until the user chooses.
+- Each tool loads its data once, when it is first shown; a failed load is forgotten so Try again repeats it.
 
 ## Phase 4: the tools dialog and the new tab column
 

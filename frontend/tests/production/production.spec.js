@@ -1,6 +1,6 @@
 import path from 'node:path'
 import { expect, test } from '@playwright/test'
-import { api, goTo, openApp, openNotebook, resetData, savedIndicator, seed, shot } from '../e2e/helpers'
+import { api, goTo, openApp, openNotebook, resetData, savedIndicator, seed, setTools, shot } from '../e2e/helpers'
 
 // These tests run against the production build, not the dev server.
 
@@ -147,6 +147,20 @@ test.describe('production build', () => {
     await goTo(page, 'Code')
     await expect(page.locator('.monaco-editor')).toBeVisible()
     expect(files.join(' ')).toMatch(/CodeEditor/)
+  })
+
+  test('never downloads the code editor for a diary without the Code tool', async ({ page }) => {
+    await seed()
+    await setTools(['notebook', 'todo'])
+    const files = []
+    page.on('request', request => { if (/\.js(\?|$)/.test(request.url())) files.push(request.url().split('/').pop()) })
+
+    await openNotebook(page)
+    await goTo(page, 'Todos')
+    await page.waitForLoadState('networkidle')
+
+    await expect(page.locator('.tab[aria-label="Code"]')).toHaveCount(0)
+    expect(files.join(' ')).not.toMatch(/monaco|editor\.api|\.worker|CodeEditor|CodePreview/i)
   })
 
   test('starts Monaco with a worker instead of freezing the page', async ({ page }) => {

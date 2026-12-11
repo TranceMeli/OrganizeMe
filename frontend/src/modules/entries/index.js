@@ -8,6 +8,7 @@ export default {
   id: 'notebook',
   label: 'Notebook',
   short: 'Write',
+  defaultOn: true,
   shortcut: 1,
   icon: 'M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16M13 8h3M13 12h3',
   left: lazyPage(() => import('./components/EntryEditor.vue')),

@@ -29,6 +29,11 @@ describe('registry', () => {
     }
   })
 
+  it('shows at least one tool by default, so a diary that has not chosen is never empty', () => {
+    expect(tools.filter(t => t.defaultOn).length).toBeGreaterThan(0)
+    for (const tool of tools) expect(typeof tool.defaultOn, `${tool.id}.defaultOn`).toBe('boolean')
+  })
+
   it('uses ids that are safe in a CSS token name and a data attribute', () => {
     for (const { id } of tools) expect(id).toMatch(/^[a-z][a-z0-9-]*$/)
   })

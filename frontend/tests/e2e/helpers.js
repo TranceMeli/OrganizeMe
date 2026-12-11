@@ -26,11 +26,19 @@ export const api = {
   update: (collection, id, item) => call('PUT', `/${collection}/${id}`, item)
 }
 
-/** Empties every collection, so each test starts from a known state. */
+/** Empties every collection and forgets the settings, so each test starts from a known state. */
 export async function resetData() {
   for (const collection of ['entries', 'drawings', 'todos', 'snippets']) {
     for (const item of await api.list(collection)) await call('DELETE', `/${collection}/${item.id}`)
   }
+  await call('DELETE', '/settings')
+}
+
+const ALL_TOOLS = ['notebook', 'drawing', 'todo', 'code']
+
+/** Saves which tools a diary shows, the way the app would, without going through the screen. */
+export async function setTools(enabled, { order = ALL_TOOLS, welcomed = true, seen = ALL_TOOLS } = {}) {
+  await call('PUT', '/settings', { tools: { order, enabled, seen, welcomed } })
 }
 
 /** Sample content that looks like a lived-in diary. */

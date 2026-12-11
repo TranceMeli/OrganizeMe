@@ -4,6 +4,7 @@ import * as entries from '@/modules/entries/services/entryService'
 import * as drawings from '@/modules/drawing/services/drawingService'
 import * as todos from '@/modules/todo/services/todoService'
 import * as snippets from '@/modules/code/services/codeService'
+import * as settings from '@/services/settingsService'
 
 // Each service is a thin wrapper around one collection of the backend.
 // These tests make sure none of them points at the wrong path or uses the wrong method.
@@ -44,5 +45,20 @@ describe.each([
   it('removes an item by id', async () => {
     await service[remove]('42')
     expect(lastCall()).toBe(`DELETE /${path}/42`)
+  })
+})
+
+describe('settings service', () => {
+  it('reads the settings', async () => {
+    await settings.getSettings()
+    expect(lastCall()).toBe('GET /settings')
+  })
+
+  it('saves the tools under the tools key', async () => {
+    const tools = { order: ['a'], enabled: ['a'], seen: [], welcomed: true }
+    await settings.saveSettings(tools)
+
+    expect(lastCall()).toBe('PUT /settings')
+    expect(JSON.parse(fetch.mock.calls.at(-1)[1].body)).toEqual({ tools })
   })
 })

@@ -17,7 +17,7 @@ import { useCalendarStore } from '@/modules/calendar/stores/calendarStore'
 import CalendarEditor from '@/modules/calendar/components/CalendarEditor.vue'
 import CalendarAgenda from '@/modules/calendar/components/CalendarAgenda.vue'
 import calendar from '@/modules/calendar'
-import { sortEvents } from '@/modules/calendar/dates'
+import { sortEvents } from '@/utils/dates'
 
 let pinia
 let store

@@ -78,6 +78,9 @@ export async function initDb() {
     )
   `)
 
+  // Databases from before due dates have no due column. "YYYY-MM-DD" text, or NULL for no date.
+  await run(`ALTER TABLE todos ADD COLUMN due TEXT`).catch(() => {})
+
   await run(`
     CREATE TABLE IF NOT EXISTS snippets (
       id TEXT PRIMARY KEY,
@@ -100,6 +103,9 @@ export async function initDb() {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP
     )
   `)
+
+  // Databases from before end times have no end_time column. "HH:MM" or NULL.
+  await run(`ALTER TABLE events ADD COLUMN end_time TEXT`).catch(() => {})
 
   // One row per setting, the value is JSON
   await run(`

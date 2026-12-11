@@ -151,6 +151,35 @@ describe('database upgrade', () => {
     assert.equal(row.mode, 'richtext', 'an old entry becomes a rich text entry')
   })
 
+  test('adds the due column to a database whose todos have none, and keeps the todos', () => {
+    const dbPath = path.join(workDir, 'old-todos.db')
+    const script = `
+      import sqlite3 from 'sqlite3'
+      const old = new sqlite3.Database(process.env.DB_PATH)
+      await new Promise(r => old.run("CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT NOT NULL, done INTEGER DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)", r))
+      await new Promise(r => old.run("INSERT INTO todos (id, title, done) VALUES ('t1', 'From before', 1)", r))
+      await new Promise(r => old.close(r))
+
+      const { db, initDb } = await import('./db.js')
+      await initDb()
+      await initDb()
+      const row = await new Promise(r => db.get("SELECT * FROM todos WHERE id = 't1'", (e, row) => r(row)))
+      console.log(JSON.stringify(row))
+      process.exit(0)
+    `
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: backendDir,
+      env: { ...process.env, DB_PATH: dbPath },
+      encoding: 'utf8'
+    })
+
+    assert.equal(result.status, 0, result.stderr)
+    const row = JSON.parse(result.stdout.trim().split('\n').pop())
+    assert.equal(row.title, 'From before')
+    assert.equal(row.done, 1)
+    assert.equal(row.due, null)
+  })
+
   // Helper for the next tests: build a database, then start the current code on it
   function upgrade({ before, preload = [] }) {
     const dbPath = path.join(workDir, `upgrade-${Math.random().toString(36).slice(2)}.db`)

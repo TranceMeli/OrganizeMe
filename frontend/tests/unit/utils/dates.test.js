@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addDays, addMonths, clampToMonth, daysInMonth, formatDay, formatShortDay, isLeapYear, monthGrid,
   sortEvents, todayIso, toIso, weekdayIndex
-} from '@/modules/calendar/dates'
+} from '@/utils/dates'
 
 describe('month lengths', () => {
   it.each([[2026, 1, 31], [2026, 2, 28], [2028, 2, 29], [2026, 4, 30], [2026, 12, 31]])(
@@ -126,5 +126,22 @@ describe('sorting events', () => {
     const events = [{ id: 'b', date: '2026-12-12' }, { id: 'a', date: '2026-12-11' }]
     sortEvents(events)
     expect(events.map(e => e.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('due days', () => {
+  it('compares a day with today', async () => {
+    const { dueStatus } = await import('@/utils/dates')
+    expect(dueStatus('2026-12-10', '2026-12-11')).toBe('overdue')
+    expect(dueStatus('2026-12-11', '2026-12-11')).toBe('today')
+    expect(dueStatus('2026-12-12', '2026-12-11')).toBe('later')
+    expect(dueStatus('2025-12-31', '2026-01-01')).toBe('overdue') // over a year end
+    expect(dueStatus(null, '2026-12-11')).toBeNull()
+    expect(dueStatus('', '2026-12-11')).toBeNull()
+  })
+
+  it('writes a month and a day', async () => {
+    const { formatMonthDay } = await import('@/utils/dates')
+    expect(formatMonthDay('2026-12-09')).toBe('Dec 9')
   })
 })

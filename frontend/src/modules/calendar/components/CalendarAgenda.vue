@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useCalendarStore } from '../stores/calendarStore'
-import { formatDay, formatShortDay } from '../dates'
+import { formatDay, formatShortDay } from '@/utils/dates'
 
 const store = useCalendarStore()
 

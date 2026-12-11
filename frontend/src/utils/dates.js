@@ -92,3 +92,19 @@ export function sortEvents(events) {
   return [...events].sort((a, b) =>
     a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''))
 }
+
+/** "Dec 14" */
+export function formatMonthDay(iso) {
+  const { month, day } = parseIso(iso)
+  return `${monthName(month).slice(0, 3)} ${day}`
+}
+
+/**
+ * How a due day relates to today: 'overdue', 'today' or 'later', and null without a due day.
+ * Both are plain "YYYY-MM-DD" strings, which compare correctly as text.
+ */
+export function dueStatus(due, today = todayIso()) {
+  if (!due) return null
+  if (due < today) return 'overdue'
+  return due === today ? 'today' : 'later'
+}

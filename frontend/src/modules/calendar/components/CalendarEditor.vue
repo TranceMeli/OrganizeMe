@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useCalendarStore } from '../stores/calendarStore'
 import {
   addDays, daysInMonth, formatDay, monthGrid, monthName, parseIso, todayIso, toIso, weekdayShort, weekdayIndex
-} from '../dates'
+} from '@/utils/dates'
 import { plural } from '@/utils/plural'
 
 const store = useCalendarStore()

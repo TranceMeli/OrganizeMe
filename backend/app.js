@@ -6,7 +6,7 @@ import cors from 'cors'
 import { db } from './db.js'
 import { randomUUID } from 'crypto'
 import { settingsRouter } from './settings.js'
-import { eventsRouter } from './events.js'
+import { eventsRouter, isRealDate } from './events.js'
 
 export const app = express()
 
@@ -110,12 +110,22 @@ app.get('/todos', (req, res) => {
   })
 })
 
+// The due date is optional. A missing, null or empty value means no date, anything else must be a real day.
+// Returns { value } with a day or null, or { error }.
+function checkDue(due) {
+  if (due === undefined || due === null || due === '') return { value: null }
+  if (typeof due !== 'string' || !isRealDate(due)) return { error: 'due must be a real date like 2026-12-11, or left out' }
+  return { value: due }
+}
+
 app.post('/todos', (req, res) => {
   const id = randomUUID()
   const { title } = req.body
+  const due = checkDue(req.body.due)
+  if (due.error) return res.status(400).json({ error: due.error })
   db.run(
-    'INSERT INTO todos (id, title) VALUES (?, ?)',
-    [id, title],
+    'INSERT INTO todos (id, title, due) VALUES (?, ?, ?)',
+    [id, title, due.value],
     (err) => {
       if (err) return res.status(500).json(err)
       db.get('SELECT * FROM todos WHERE id = ?', [id], (err, row) => {
@@ -127,9 +137,11 @@ app.post('/todos', (req, res) => {
 })
 
 app.put('/todos/:id', (req, res) => {
+  const due = checkDue(req.body.due)
+  if (due.error) return res.status(400).json({ error: due.error })
   db.run(
-    'UPDATE todos SET title = ?, done = ? WHERE id = ?',
-    [req.body.title, req.body.done ? 1 : 0, req.params.id],
+    'UPDATE todos SET title = ?, done = ?, due = ? WHERE id = ?',
+    [req.body.title, req.body.done ? 1 : 0, due.value, req.params.id],
     (err) => {
       if (err) return res.status(500).json(err)
       res.json({ success: true })

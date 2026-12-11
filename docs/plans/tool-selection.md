@@ -248,6 +248,34 @@ Notes from the work:
 
 ---
 
+## Phase 6c: organizer improvements (from the UI/UX research)
+
+Three changes that follow `organizer-ui-ux.md`. The look of the book stays the same; the new elements use the existing colour tokens and must pass the same contrast and axe checks.
+
+**1. Todos with due dates**
+
+- [ ] Backend: optional `due` (`YYYY-MM-DD`) on todos, validated when present, existing diaries upgraded in place.
+- [ ] A date field next to the new-todo input and one per todo; open todos sorted by due date, undated ones after.
+- [ ] "Overdue" and "Today" marks with icon **and** text, never colour alone; filters All, Today, Overdue; the page heading counts overdue todos.
+- [ ] Tests: backend validation, store, components, E2E, axe.
+
+**2. Calendar with duration and views**
+
+- [ ] Optional end time (`end_time`), shown as "09:00 to 10:00, 1 h"; an end before the start is refused.
+- [ ] Views Month, Week and Agenda with one switch, the choice remembered.
+- [ ] Tests as above.
+
+**3. Quick add and search**
+
+- [ ] "Quick add" in the header of the left page, reachable from every tool: todo, event or note, created in the right tool.
+- [ ] "Search all tools" across the tools that are shown; results open in their tool.
+- [ ] Narrow screens: both in the bar below the book.
+- [ ] Tests as above.
+
+Not planned: synchronisation with Google, Outlook or Apple calendars. It would need an account and the cloud, which this diary deliberately does not have.
+
+---
+
 ## Phase 7: documentation and release
 
 - [ ] **README:** feature list ("Choose your tools"), the new routes in the API table, the two new tools, the welcome page, and a note that hidden tools keep their data.

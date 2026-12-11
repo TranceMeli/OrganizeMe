@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { confirmDialog } from '@/composables/useDialog'
-import { addMonths, clampToMonth, parseIso, sortEvents, todayIso } from '../dates'
+import { addMonths, clampToMonth, parseIso, sortEvents, todayIso } from '@/utils/dates'
 import {
   getEvents,
   createEvent as apiCreate,

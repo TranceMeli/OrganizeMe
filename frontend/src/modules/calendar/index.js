@@ -1,7 +1,7 @@
 import { lazyPage } from '../lazyPage'
 import { plural } from '@/utils/plural'
 import { useCalendarStore } from './stores/calendarStore'
-import { monthName } from './dates'
+import { monthName } from '@/utils/dates'
 
 // The calendar describes itself to the app like every tool. Colours are the CSS tokens
 // --tool-calendar and --tool-calendar-hover.

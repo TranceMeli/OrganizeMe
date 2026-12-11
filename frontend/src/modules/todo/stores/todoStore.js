@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { confirmDialog } from '@/composables/useDialog'
+import { dueStatus } from '@/utils/dates'
 import {
   getTodos,
   createTodo as apiCreate,
@@ -10,12 +11,26 @@ import {
 export const useTodoStore = defineStore('todo', {
   state: () => ({
     todos: [],
-    loaded: false
+    loaded: false,
+    // Which open todos the list shows: 'all', 'today' or 'overdue'
+    filter: 'all'
   }),
 
   getters: {
-    openTodos:  (state) => state.todos.filter(t => !t.done),
-    doneTodos:  (state) => state.todos.filter(t => t.done)
+    // Todos with a due day come first, soonest first. The rest keep their order, newest first.
+    openTodos:  (state) => {
+      const open = state.todos.filter(t => !t.done)
+      return [...open.filter(t => t.due).sort((a, b) => a.due.localeCompare(b.due)), ...open.filter(t => !t.due)]
+    },
+    doneTodos:  (state) => state.todos.filter(t => t.done),
+    overdueTodos() { return this.openTodos.filter(t => dueStatus(t.due) === 'overdue') },
+    todayTodos() { return this.openTodos.filter(t => dueStatus(t.due) === 'today') },
+    /** The open todos that pass the chosen filter. */
+    shownOpenTodos() {
+      if (this.filter === 'overdue') return this.overdueTodos
+      if (this.filter === 'today') return this.todayTodos
+      return this.openTodos
+    }
   },
 
   actions: {
@@ -25,10 +40,20 @@ export const useTodoStore = defineStore('todo', {
       this.loaded = true
     },
 
-    async createTodo(title) {
+    async createTodo(title, due) {
       if (!title?.trim()) return
-      const saved = await apiCreate({ title: title.trim() })
+      const saved = await apiCreate(due ? { title: title.trim(), due } : { title: title.trim() })
       this.todos.unshift(saved)
+    },
+
+    setFilter(filter) { this.filter = filter },
+
+    /** Sets or clears (empty value) the due day of a todo. */
+    async setDue(id, due) {
+      const todo = this.todos.find(t => t.id === id)
+      if (!todo) return
+      todo.due = due || null
+      await apiUpdate(todo)
     },
 
     async toggleDone(id) {

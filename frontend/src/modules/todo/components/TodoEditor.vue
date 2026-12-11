@@ -1,14 +1,20 @@
 <script setup>
 import { ref } from 'vue'
 import { useTodoStore } from '../stores/todoStore'
+import DueChip from './DueChip.vue'
 
 const store = useTodoStore()
 const newTitle = ref('')
+const newDue = ref('')
+
+const filters = [['all', 'All'], ['today', 'Today'], ['overdue', 'Overdue']]
+const emptyText = { all: 'No open todos', today: 'Nothing due today', overdue: 'Nothing overdue' }
 
 async function addTodo() {
   if (!newTitle.value.trim()) return
-  await store.createTodo(newTitle.value)
+  await store.createTodo(newTitle.value, newDue.value)
   newTitle.value = ''
+  newDue.value = ''
 }
 </script>
 
@@ -25,14 +31,31 @@ async function addTodo() {
           v-model="newTitle"
           @keydown.enter="addTodo"
         />
-        <button class="add-btn" @click="addTodo">+</button>
+        <input
+          class="new-due"
+          type="date"
+          aria-label="Due date, optional"
+          v-model="newDue"
+          @keydown.enter="addTodo"
+        />
+        <button class="add-btn" aria-label="Add todo" @click="addTodo">+</button>
       </div>
 
       <div class="section">
         <div class="section-label">Open</div>
+        <div class="filters" role="group" aria-label="Show">
+          <button
+            v-for="[id, name] in filters"
+            :key="id"
+            class="filter"
+            :class="{ 'filter-overdue': id === 'overdue' && store.overdueTodos.length }"
+            :aria-pressed="store.filter === id"
+            @click="store.setFilter(id)"
+          >{{ id === 'overdue' && store.overdueTodos.length ? `${name} ${store.overdueTodos.length}` : name }}</button>
+        </div>
         <div class="todo-list">
           <div
-            v-for="todo in store.openTodos"
+            v-for="todo in store.shownOpenTodos"
             :key="todo.id"
             class="todo-item"
           >
@@ -49,6 +72,14 @@ async function addTodo() {
               :value="todo.title"
               @change="store.updateTitle(todo.id, $event.target.value)"
             />
+            <DueChip :due="todo.due" />
+            <input
+              type="date"
+              class="todo-due"
+              :aria-label="`Due date of ${todo.title}`"
+              :value="todo.due ?? ''"
+              @change="store.setDue(todo.id, $event.target.value)"
+            />
             <button class="del-btn" title="Delete" aria-label="Delete" @click="store.deleteTodo(todo.id)">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -56,8 +87,8 @@ async function addTodo() {
               </svg>
             </button>
           </div>
-          <div v-if="!store.openTodos.length" class="empty">
-            No open todos
+          <div v-if="!store.shownOpenTodos.length" class="empty">
+            {{ emptyText[store.filter] }}
           </div>
         </div>
       </div>
@@ -136,6 +167,50 @@ async function addTodo() {
 }
 
 .new-input::placeholder { color: var(--muted); }
+
+.new-due {
+  padding: 8px 8px;
+  border: 1px solid var(--gray-border);
+  border-radius: var(--radius-btn);
+  background: var(--white);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  color: var(--text);
+  width: 9.5rem;
+  min-width: 0;
+}
+
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+
+.filter {
+  min-height: 1.75rem;
+  padding: 2px 12px;
+  background: var(--white);
+  color: var(--text);
+  border: 1px solid var(--field-border);
+  border-radius: 99px;
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.filter[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); border-color: var(--blue); }
+.filter-overdue:not([aria-pressed="true"]) { color: var(--danger); border-color: var(--danger); font-weight: bold; }
+
+.todo-due {
+  width: 8.5rem;
+  min-width: 0;
+  flex: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  border-radius: var(--radius-sm);
+  min-height: 1.75rem;
+}
+
+.todo-due:hover, .todo-due:focus { border-color: var(--field-border); }
 
 .add-btn {
   padding: 8px 16px;

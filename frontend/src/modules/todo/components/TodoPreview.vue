@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useTodoStore } from '../stores/todoStore'
+import DueChip from './DueChip.vue'
 
 const store = useTodoStore()
 
@@ -34,7 +35,8 @@ const percent = computed(() =>
           class="preview-item"
         >
           <span class="dot open"></span>
-          {{ todo.title }}
+          <span class="item-title">{{ todo.title }}</span>
+          <DueChip :due="todo.due" />
         </div>
         <div v-if="!store.openTodos.length" class="empty">
           All done! 🎉
@@ -141,6 +143,8 @@ const percent = computed(() =>
   color: var(--muted);
   text-decoration: line-through;
 }
+
+.item-title { flex: 1; min-width: 0; }
 
 .dot {
   width: 8px;

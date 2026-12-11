@@ -99,6 +99,16 @@ Find the event in the Calendar's right page and change its start time and its en
 
 The collection stays filled in so you can save several links into the same one. Only `http://` and `https://` addresses are accepted.
 
+### Start the app from a desktop icon (Windows)
+
+`scripts/start-organizeme.ps1` starts the backend and the frontend in two minimised windows, if they are not running yet, and opens the app in your browser. `scripts/organizeme.ico` is an icon with the letters OM. To make the shortcut, right-click the desktop, choose **New**, **Shortcut**, and enter:
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\Organizer\scripts\start-organizeme.ps1"
+```
+
+Adjust the path to where you cloned the project. Then open the shortcut's **Properties**, choose **Change Icon**, and select `scripts/organizeme.ico`. To stop the app, close the two minimised windows. `python scripts/make-icon.py` draws the icon again (it needs Pillow).
+
 ### Use the app on another port
 
 If the backend should not run on port 3001, start it with a different port and tell the frontend where it is:

@@ -119,6 +119,20 @@
   line-height: 1.1;
 }
 
+.pg-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+.pg-act {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 2rem; padding: 0 10px; cursor: pointer;
+  background: transparent; color: var(--text);
+  border: 1px solid var(--field-border); border-radius: var(--radius-btn);
+  font-family: var(--font); font-size: var(--fs-sm);
+}
+.pg-act:hover { background: var(--gray-card); }
+.pg-act:focus-visible { outline: 2px solid var(--tool); outline-offset: 2px; }
+.layout.narrow .pg-act { min-width: 2.25rem; min-height: 2.25rem; justify-content: center; padding: 0 8px; }
+.layout.narrow .pg-act span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 .pg-sub {
   display: block;
   font-size: var(--fs-cap);

@@ -719,3 +719,92 @@ describe('welcome page', () => {
     expect(wrapper.find('.book').attributes('data-tool')).toBe('notebook')
   })
 })
+
+describe('quick add and search', () => {
+  const quick = (wrapper) => wrapper.find('[aria-label="Quick add"]')
+  const search = (wrapper) => wrapper.find('[aria-label="Search all tools"]')
+
+  it('has both buttons in the header of the left page, with their shortcuts', async () => {
+    const wrapper = await mountApp()
+    expect(quick(wrapper).attributes('aria-keyshortcuts')).toBe('Alt+Q')
+    expect(search(wrapper).attributes('aria-keyshortcuts')).toBe('Alt+S')
+    expect(wrapper.find('.pg-head').element.contains(quick(wrapper).element)).toBe(true)
+  })
+
+  it('opens quick add with its button and with Alt+Q, and closes it again', async () => {
+    const wrapper = await mountApp()
+    await quick(wrapper).trigger('click')
+    expect(wrapper.find('.qa-panel').exists()).toBe(true)
+    await wrapper.find('.qa-close').trigger('click')
+    expect(wrapper.find('.qa-panel').exists()).toBe(false)
+
+    press('KeyQ')
+    await flushPromises()
+    expect(wrapper.find('.qa-panel').exists()).toBe(true)
+  })
+
+  it('opens the search with its button and with Alt+S', async () => {
+    const wrapper = await mountApp()
+    await search(wrapper).trigger('click')
+    expect(wrapper.find('.sd-panel').exists()).toBe(true)
+    await wrapper.find('.sd-close').trigger('click')
+    press('KeyS')
+    await flushPromises()
+    expect(wrapper.find('.sd-panel').exists()).toBe(true)
+  })
+
+  it('leaves the other shortcuts alone while one of the dialogs is open', async () => {
+    const wrapper = await mountApp()
+    await search(wrapper).trigger('click')
+    press('Digit3')
+    press('KeyQ')
+    await flushPromises()
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('notebook')
+    expect(wrapper.find('.qa-panel').exists()).toBe(false)
+  })
+
+  it('hides quick add when no shown tool can take an item, but keeps the search', async () => {
+    settingsService.getSettings.mockResolvedValue({
+      tools: { order: ['notebook', 'drawing', 'todo', 'code', 'calendar'], enabled: ['drawing', 'code'], seen: ['notebook', 'drawing', 'todo', 'code', 'calendar'], welcomed: true }
+    })
+    const wrapper = await mountApp()
+    expect(quick(wrapper).exists()).toBe(false)
+    expect(search(wrapper).exists()).toBe(true)
+    press('KeyQ')
+    await flushPromises()
+    expect(wrapper.find('.qa-panel').exists()).toBe(false)
+  })
+
+  it('does not show them on the welcome page', async () => {
+    settingsService.getSettings.mockResolvedValue({})
+    const wrapper = await mountApp()
+    expect(search(wrapper).exists()).toBe(false)
+    press('KeyS')
+    await flushPromises()
+    expect(wrapper.find('.sd-panel').exists()).toBe(false)
+  })
+
+  it('adds a todo from the notebook without leaving it', async () => {
+    todos.createTodo.mockImplementation(async (b) => ({ id: 'n', done: 0, ...b }))
+    const wrapper = await mountApp()
+    await quick(wrapper).trigger('click')
+    await wrapper.findAll('.qa-kind input')[1].setValue(true)
+    await wrapper.find('.qa-title').setValue('Water the plants')
+    await wrapper.find('.qa-panel form').trigger('submit')
+    await flushPromises()
+
+    expect(todos.createTodo).toHaveBeenCalledWith({ title: 'Water the plants' })
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('notebook')
+  })
+
+  it('opens a search result in its own tool, on the writing page, and closes the search', async () => {
+    const wrapper = await mountApp()
+    await search(wrapper).trigger('click')
+    await wrapper.find('.sd-input').setValue('fib')
+    await wrapper.find('.sd-result').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('code')
+    expect(wrapper.find('.sd-panel').exists()).toBe(false)
+  })
+})

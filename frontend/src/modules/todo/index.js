@@ -1,5 +1,7 @@
 import { lazyPage } from '../lazyPage'
 import { useTodoStore } from './stores/todoStore'
+import { matches } from '@/utils/search'
+import { formatMonthDay } from '@/utils/dates'
 
 export default {
   id: 'todo',
@@ -20,6 +22,17 @@ export default {
     const overdue = store.overdueTodos.length
     return { left: 'To do', right: 'Progress', count: `${store.openTodos.length} open${overdue ? `, ${overdue} overdue` : ''}` }
   },
+  quickAdd: {
+    label: 'Todo',
+    fields: ['title', 'date'],
+    dateLabel: 'Due date, optional',
+    create: (store, { title, date }) => store.createTodo(title, date)
+  },
+  search: (store, query) => store.todos
+    .filter(item => matches(query, item.title))
+    .map(item => ({ id: item.id, title: item.title, detail: [item.done ? 'Done' : 'Open', item.due && `due ${formatMonthDay(item.due)}`].filter(Boolean).join(', ') })),
+  // The todo might be hidden by the filter, so the list shows everything again
+  reveal: (store) => store.setFilter('all'),
   // No empty state: the editor with its input field is the invitation
   empty: null
 }

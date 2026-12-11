@@ -267,10 +267,12 @@ Three changes that follow `organizer-ui-ux.md`. The look of the book stays the s
 
 **3. Quick add and search**
 
-- [ ] "Quick add" in the header of the left page, reachable from every tool: todo, event or note, created in the right tool.
-- [ ] "Search all tools" across the tools that are shown; results open in their tool.
-- [ ] Narrow screens: both in the bar below the book.
-- [ ] Tests as above.
+- [x] "Quick add" in the header of the left page, reachable from every tool: todo, event or note, created in the right tool.
+- [x] "Search all tools" across the tools that are shown; results open in their tool.
+- [x] Narrow screens: both in the bar below the book.
+- [x] Tests as above.
+
+**Result (done, all three):** todos have `due` (validated, upgraded in place), `DueChip` and filters; events have `end_time` and the calendar has Month, Week and Agenda views; quick add (`QuickAddDialog`, `Alt+Q`) and search (`SearchDialog`, `Alt+S`) work through two optional manifest entries, `quickAdd` and `search` plus `reveal`, so a new tool joins by describing itself. Narrow screens keep both buttons in the page header as icons with names. Backend tests 71 → 123, unit 478 → 643, Chromium suite 255 tests.
 
 Not planned: synchronisation with Google, Outlook or Apple calendars. It would need an account and the cloud, which this diary deliberately does not have.
 

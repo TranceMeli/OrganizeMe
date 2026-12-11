@@ -76,14 +76,14 @@ test.describe('todo due dates', () => {
     await page.getByRole('button', { name: 'Today', exact: true }).click()
     expect(await titles(page)).toEqual(['Now'])
     await expect(page.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('button', { name: 'All' }).click()
+    await page.getByRole('button', { name: 'All', exact: true }).click()
     expect(await titles(page)).toHaveLength(3)
   })
 
   test('says so when a filter has nothing to show', async ({ page }) => {
     await make('Someday')
     await openTodos(page)
-    await page.getByRole('button', { name: 'Overdue' }).click()
+    await page.getByRole('button', { name: 'Overdue', exact: true }).click()
     await expect(page.getByText('Nothing overdue')).toBeVisible()
   })
 

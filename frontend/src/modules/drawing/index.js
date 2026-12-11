@@ -1,6 +1,7 @@
 import { lazyPage } from '../lazyPage'
 import { plural } from '@/utils/plural'
 import { useDrawingStore } from './stores/drawingStore'
+import { matches } from '@/utils/search'
 
 export default {
   id: 'drawing',
@@ -17,5 +18,9 @@ export default {
   count: (store) => store.drawings.length,
   create: (store) => store.createDrawing(),
   headings: (store) => ({ left: 'Sketchpad', right: 'Gallery', count: plural(store.drawings.length, 'drawing', 'drawings') }),
+  search: (store, query) => store.drawings
+    .filter(drawing => matches(query, drawing.title))
+    .map(drawing => ({ id: drawing.id, title: drawing.title, detail: '' })),
+  reveal: (store, id) => store.setActive(id),
   empty: { title: 'Start your first sketch', text: 'Pick a pen and draw. Your sketches collect here.', action: 'New drawing' }
 }

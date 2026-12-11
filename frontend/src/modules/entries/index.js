@@ -1,6 +1,7 @@
 import { lazyPage } from '../lazyPage'
 import { plural } from '@/utils/plural'
 import { useEntryStore } from './stores/entryStore'
+import { matches, snippet, stripTags } from '@/utils/search'
 
 // How the notebook describes itself to the app. App.vue works through the registry and does not
 // know any tool by name. Colours are the CSS tokens --tool-notebook and --tool-notebook-hover.
@@ -19,5 +20,14 @@ export default {
   count: (store) => store.entries.length,
   create: (store) => store.createEntry(),
   headings: (store) => ({ left: 'Today', right: 'Entries', count: plural(store.entries.length, 'entry', 'entries') }),
+  quickAdd: {
+    label: 'Note',
+    fields: ['title', 'text'],
+    create: (store, { title, text }) => store.createEntry({ title, text, open: false })
+  },
+  search: (store, query) => store.entries
+    .filter(entry => matches(query, entry.title, stripTags(entry.content)))
+    .map(entry => ({ id: entry.id, title: entry.title, detail: snippet(stripTags(entry.content), query) })),
+  reveal: (store, id) => store.setActive(id),
   empty: { title: 'Your first page is waiting', text: 'Write a note. It is saved as you type.', action: 'New entry' }
 }

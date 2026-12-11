@@ -28,15 +28,21 @@ export const useEntryStore = defineStore('entry', {
       this.loaded = true
     },
 
-    async createEntry() {
+    /**
+     * Creates a page and opens it. Quick add passes a title and a text, and `open: false` so the
+     * page being written stays where it is.
+     */
+    async createEntry({ title, text, open = true } = {}) {
       const number = this.entries.length + 1
+      const paragraphs = (text ?? '').trim().split(/\n+/).filter(Boolean)
+        .map(line => `<p>${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`)
       const saved = await apiCreate({
-        title: `Entry ${number}`,
-        content: '<p></p>',
+        title: title?.trim() || `Entry ${number}`,
+        content: paragraphs.join('') || '<p></p>',
         mode: 'richtext'
       })
       this.entries.unshift(saved)
-      this.activeId = saved.id
+      if (open) this.activeId = saved.id
     },
 
     async deleteEntry(id = this.activeId) {

@@ -4,6 +4,8 @@ import { tools } from './modules/registry'
 import { useSettingsStore } from './stores/settingsStore'
 import DialogHost from './components/DialogHost.vue'
 import ToolsDialog from './components/ToolsDialog.vue'
+import QuickAddDialog from './components/QuickAddDialog.vue'
+import SearchDialog from './components/SearchDialog.vue'
 import WelcomePage from './components/WelcomePage.vue'
 import SaveStatus from './components/SaveStatus.vue'
 import EmptyState from './components/EmptyState.vue'
@@ -94,6 +96,18 @@ function startDiary(ids) {
 }
 
 const toolsOpen = ref(false)
+const quickOpen = ref(false)
+const searchOpen = ref(false)
+const overlayOpen = computed(() => dialog.open || toolsOpen.value || quickOpen.value || searchOpen.value)
+// Quick add is offered while one of the shown tools can take a quick item
+const canQuickAdd = computed(() => modules.value.some(tool => tool.quickAdd))
+
+// A search result opens in its own tool, on the writing page
+function openFromSearch(id) {
+  searchOpen.value = false
+  activeModule.value = id
+  page.value = 'write'
+}
 const toolsTabRef = ref(null)
 const openTools = () => { toolsOpen.value = true }
 const tabTop = (index) => TAB_TOP + index * TAB_STEP
@@ -152,12 +166,18 @@ async function load() {
 // Alt plus the shortcut digit of a tool switches to it, Alt+N creates an item.
 // Ctrl+digit and Ctrl+N are taken by the browser.
 function onKeydown(e) {
-  if (!e.altKey || e.ctrlKey || e.metaKey || dialog.open || toolsOpen.value) return
+  if (!e.altKey || e.ctrlKey || e.metaKey || overlayOpen.value || welcoming.value) return
 
   const target = modules.value.find(tool => e.code === `Digit${tool.shortcut}`)
   if (target) {
     e.preventDefault()
     activeModule.value = target.id
+  } else if (e.code === 'KeyQ' && canQuickAdd.value) {
+    e.preventDefault()
+    quickOpen.value = true
+  } else if (e.code === 'KeyS') {
+    e.preventDefault()
+    searchOpen.value = true
   } else if (e.code === 'KeyN' && current.value.store.loaded) {
     e.preventDefault()
     page.value = 'write'
@@ -252,7 +272,19 @@ onBeforeUnmount(() => {
                 <h2>{{ headings.left }}</h2>
                 <span class="pg-sub">{{ today }}</span>
               </div>
-              <SaveStatus />
+              <div class="pg-actions">
+                <button v-if="canQuickAdd" class="pg-act" aria-label="Quick add" aria-keyshortcuts="Alt+Q" @click="quickOpen = true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                  <span>Quick add</span>
+                </button>
+                <button class="pg-act" aria-label="Search all tools" aria-keyshortcuts="Alt+S" @click="searchOpen = true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
+                  <span>Search</span>
+                </button>
+                <SaveStatus />
+              </div>
             </header>
             <div class="pg-body">
               <PageSkeleton v-if="!current.store.loaded && !loadError" />
@@ -348,6 +380,8 @@ onBeforeUnmount(() => {
 
     <DialogHost :tool="activeModule" />
     <ToolsDialog v-if="toolsOpen" :accent="activeModule" @close="toolsOpen = false" />
+    <QuickAddDialog v-if="quickOpen" :accent="activeModule" @close="quickOpen = false" />
+    <SearchDialog v-if="searchOpen" :accent="activeModule" @close="searchOpen = false" @open="openFromSearch" />
 
   </div>
 </template>

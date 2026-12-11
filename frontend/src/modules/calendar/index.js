@@ -1,7 +1,8 @@
 import { lazyPage } from '../lazyPage'
 import { plural } from '@/utils/plural'
 import { useCalendarStore } from './stores/calendarStore'
-import { monthName } from '@/utils/dates'
+import { formatMonthDay, formatTimeRange, monthName } from '@/utils/dates'
+import { matches, snippet } from '@/utils/search'
 
 // The calendar describes itself to the app like every tool. Colours are the CSS tokens
 // --tool-calendar and --tool-calendar-hover.
@@ -26,5 +27,22 @@ export default {
     right: 'Agenda',
     count: plural(store.upcomingCount, 'upcoming event', 'upcoming events')
   }),
+  quickAdd: {
+    label: 'Event',
+    fields: ['title', 'date', 'time'],
+    dateLabel: 'Day, today if empty',
+    create: (store, { title, date, time }) => store.createEvent({ title, date: date || undefined, time })
+  },
+  search: (store, query) => store.events
+    .filter(event => matches(query, event.title, event.note))
+    .map(event => ({
+      id: event.id,
+      title: event.title,
+      detail: `${formatMonthDay(event.date)}, ${formatTimeRange(event.time, event.end_time)}${event.note ? ' – ' + snippet(event.note, query, 40) : ''}`
+    })),
+  reveal: (store, id) => {
+    const event = store.events.find(e => e.id === id)
+    if (event) store.select(event.date)
+  },
   empty: null
 }

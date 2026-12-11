@@ -1,5 +1,6 @@
 import { lazyPage } from '../lazyPage'
 import { useCodeStore } from './stores/codeStore'
+import { matches, snippet } from '@/utils/search'
 
 export default {
   id: 'code',
@@ -17,5 +18,9 @@ export default {
   count: (store) => store.snippets.length,
   create: (store) => store.createSnippet(),
   headings: (store) => ({ left: 'Snippet', right: 'Snippets', count: `${store.snippets.length} saved` }),
+  search: (store, query) => store.snippets
+    .filter(item => matches(query, item.title, item.code, item.language))
+    .map(item => ({ id: item.id, title: item.title, detail: snippet(item.code ?? '', query) })),
+  reveal: (store, id) => store.setActive(id),
   empty: { title: 'Save your first snippet', text: 'Keep code you reuse, with highlighting.', action: 'New snippet' }
 }

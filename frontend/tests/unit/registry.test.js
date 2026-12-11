@@ -80,6 +80,36 @@ describe('registry', () => {
   })
 })
 
+describe('quick add and search of a tool', () => {
+  it('lets a tool take part in quick add with a label, fields and a create function', () => {
+    const known = ['title', 'text', 'date', 'time']
+    for (const tool of tools.filter(t => t.quickAdd)) {
+      expect(tool.quickAdd.label.trim(), tool.id).toBeTruthy()
+      expect(tool.quickAdd.fields[0], `${tool.id} starts with a title`).toBe('title')
+      for (const field of tool.quickAdd.fields) expect(known, `${tool.id} field ${field}`).toContain(field)
+      expect(typeof tool.quickAdd.create, tool.id).toBe('function')
+      if (tool.quickAdd.fields.includes('date')) expect(tool.quickAdd.dateLabel, `${tool.id} date label`).toBeTruthy()
+    }
+  })
+
+  it('has note, todo and event for quick add', () => {
+    expect(tools.filter(t => t.quickAdd).map(t => t.quickAdd.label)).toEqual(['Note', 'Todo', 'Event'])
+  })
+
+  it('lets every tool be searched, and opened from a result', () => {
+    for (const tool of tools) {
+      expect(typeof tool.search, `${tool.id}.search`).toBe('function')
+      expect(typeof tool.reveal, `${tool.id}.reveal`).toBe('function')
+    }
+  })
+
+  beforeEach(() => setActivePinia(createPinia()))
+
+  it.each(tools.map(t => [t.id, t]))('%s finds nothing in an empty store', (_id, tool) => {
+    expect(tool.search(tool.useStore(), 'anything')).toEqual([])
+  })
+})
+
 describe('what a tool says about itself', () => {
   beforeEach(() => setActivePinia(createPinia()))
 

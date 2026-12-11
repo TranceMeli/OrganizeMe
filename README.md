@@ -15,20 +15,15 @@ OrganizeMe is a personal digital diary that runs on your own computer. Notes, dr
 
 ## Features
 
-- **Six tools, one tab each:** notebook, drawing, todos, code snippets, calendar, and links. The page color follows the active tool.
-- **Choose your tools:** a welcome page offers starter sets (Writer, Planner, Everything) on the first start, and the Tools tab switches tools on and off later. Hiding a tool only removes its tab, its data stays in the database and returns when you switch it on again. A new tool starts hidden with a "New" badge. The choice is stored in the database.
-- **Notebook:** write in rich text (TipTap) or Markdown. The right page shows a live preview.
-- **Drawing:** canvas with pen, eraser, color, and stroke width. Drawings are stored as PNG.
-- **Todos:** open and done lists with a progress bar and optional due dates. Overdue todos are marked with an icon and text, and filters show all, today, or overdue.
-- **Code:** snippets in the Monaco editor with syntax highlighting for ten languages.
-- **Calendar:** events with an optional time and end time, shown as a month, a week, or an agenda. Dates are plain text, so no time zone can move an event to another day. There is no sync with Google or Outlook, on purpose, because that would need an account and the cloud.
-- **Links:** web addresses in collections. Only `http` and `https` addresses are accepted, links open in a new tab without access to the book, and nothing is loaded from the linked sites.
-- **Quick add and search:** the buttons in the header of the left page (or `Alt` + `Q` and `Alt` + `S`) add a note, todo, or event without leaving the current tool, and search every tool you show.
+- **Six tools, one tab each:** notebook (rich text or Markdown), drawing, todos, code snippets, calendar, and links. The page colour follows the active tool.
+- **Choose your tools:** a welcome page offers starter sets on the first start, and the Tools tab switches tools on and off later. A hidden tool keeps its data and returns with it.
+- **Todos with due dates:** overdue todos are marked with an icon and text, and filters show all, today, or overdue.
+- **Calendar:** events with a time and an end time, as a month, a week, or an agenda. Dates are plain text, so no time zone can move an event to another day. There is no sync with Google or Outlook, on purpose.
+- **Links:** web addresses in collections. Only `http` and `https` are accepted, links open in a new tab, and nothing is loaded from the linked sites.
+- **Quick add and search:** add a note, todo, or event from any tool (`Alt` + `Q`) and search every tool you show (`Alt` + `S`).
 - **Autosave with feedback:** a status next to each page title shows "Saving…", "Saved 7:47 PM", or "Couldn't save" with a retry button.
-- **Day and night mode**, and a choice between handwriting (Caveat) and an easy-read font for entries.
-- **Resizable book:** drag the bottom right corner. On screens narrower than 900 px it shows one page at a time.
-- **Keyboard shortcuts** for switching tools and creating items.
-- **Accessibility:** text meets WCAG AA contrast (4.5 : 1) in day and night mode, controls show a focus ring and have names for screen readers, and animations respect `prefers-reduced-motion`. An automatic axe scan is part of the test suite.
+- **Day and night mode**, a choice between handwriting (Caveat) and an easy-read font, and a book you can resize. On screens narrower than 900 px it shows one page at a time.
+- **Accessible:** WCAG AA contrast in day and night mode, names for screen readers, visible focus, and an automatic axe scan in the test suite.
 
 | Notebook, night | Todos |
 |---|---|
@@ -75,71 +70,27 @@ npm run dev
 
 Open <http://localhost:5174> (set in `frontend/vite.config.js`; Vite fails instead of picking another port when it is taken). The backend listens on <http://localhost:3001>.
 
-On the first start the backend creates `backend/entries.db`. Click **New entry** to write your first page.
+A new diary opens on a welcome page. Choose a starter set, such as **Planner**, and select **Start writing**. The book opens with your first tool. To check that the backend answers (a new diary returns an empty list):
+
+```bash
+curl http://localhost:3001/todos
+```
+
+```json
+[]
+```
 
 ## Usage
 
-### Keyboard shortcuts
-
 | Keys | Action |
 |---|---|
-| `Alt` + `1` to `6` | Switch to the tool in that position: notebook, drawing, todos, code, calendar, links |
+| `Alt` + `1` to `6` | Open notebook, drawing, todos, code, calendar, or links |
+| `Alt` + `N` | New item in the current tool |
 | `Alt` + `Q` | Quick add a note, todo, or event |
 | `Alt` + `S` | Search all shown tools |
-| `Alt` + `N` | Create a new item in the current tool (in Todos: jump to the new-todo field) |
 | `Esc` | Close a dialog |
 
-Ctrl shortcuts are not used because browsers reserve `Ctrl` + digits and `Ctrl` + `N`.
-
-### Talking to the API directly
-
-Every collection (`entries`, `drawings`, `todos`, `snippets`, `events`, `links`) supports `GET /<name>`, `POST /<name>`, `PUT /<name>/:id`, and `DELETE /<name>/:id`.
-
-```bash
-curl -X POST http://localhost:3001/todos \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Water the plants"}'
-```
-
-The response is the stored todo:
-
-```json
-{ "id": "…", "title": "Water the plants", "done": 0, "created_at": "2026-11-17 18:47:03" }
-```
-
-| Collection | Fields |
-|---|---|
-| `entries` | `title`, `content`, `mode` (`richtext` or `markdown`) |
-| `drawings` | `title`, `data` (PNG as a data URL) |
-| `todos` | `title`, `done`, `due` (optional, `YYYY-MM-DD`) |
-| `snippets` | `title`, `code`, `language` |
-| `events` | `title`, `date`, `time`, `end_time`, `note` |
-| `links` | `title`, `url`, `note`, `collection` |
-
-### Events and links
-
-`/events` and `/links` work like the collections above, with one difference: they check what they receive and answer `400` with `{ "error": "…" }` for anything invalid. `/todos` does the same for `due`.
-
-- **Events:** `title` is required (up to 200 characters), `date` must be a real day written `YYYY-MM-DD`, `time` is optional and written `HH:MM` (no time means an all-day event), `end_time` is optional, needs a `time`, and must be later than it, and `note` is optional text (up to 5000 characters). `GET /events` lists by date, all-day events first within a day, then by time. Dates are plain text on purpose, so no time zone can move an event to another day.
-- **Todos:** `due` is optional. `null`, an empty string, or no value means no due date. A `PUT` without `due` clears it.
-- **Links:** `url` is required and must be an `http` or `https` address without user name or password (`javascript:`, `data:`, `file:` and the like are refused). `title` defaults to the host name, `note` is optional text (up to 5000 characters), and `collection` is an optional name (up to 60 characters).
-
-### Settings
-
-`GET /settings` returns the saved settings, `{}` for a new diary. `PUT /settings` saves them, `DELETE /settings` forgets them so the next start looks like a new diary (the content stays). The only setting today is `tools`:
-
-```json
-{
-  "tools": {
-    "order": ["notebook", "drawing", "todo", "code", "calendar", "links"],
-    "enabled": ["notebook", "todo"],
-    "seen": ["notebook", "drawing", "todo", "code", "calendar", "links"],
-    "welcomed": true
-  }
-}
-```
-
-`order` lists every tool the user has, `enabled` the ones shown as tabs (at least one, and all of them also in `order`), `seen` the tools whose "New" badge is gone, and `welcomed` whether the welcome page was shown. The API checks the shape, not the names of the tools. Invalid settings are answered with status 400 and `{ "error": "…" }`.
+Tools added in a newer version start hidden. Open the **Tools** tab to switch them on. The [tutorial](documentation.md#tutorial-your-first-day-with-organizeme) walks through a first day with the app, and the [how-to guides](documentation.md#how-to-guides) cover single tasks such as backing up the diary.
 
 ## Configuration
 
@@ -151,23 +102,15 @@ All settings are optional.
 | `DB_PATH` | backend | Location of the SQLite file | `backend/entries.db` |
 | `VITE_API_BASE` | frontend | Address of the API | `http://localhost:3001` |
 
-Set `VITE_API_BASE` in `frontend/.env.local` when the backend runs on another port:
+Set `VITE_API_BASE` in `frontend/.env.local` when the backend runs on another port, for example `VITE_API_BASE=http://localhost:4000`. Preferences such as the book size and day or night mode are stored in your browser's local storage.
 
-```bash
-VITE_API_BASE=http://localhost:4000
-```
+## Documentation
 
-The UI preferences (book size, active tool, day or night, entry font) are stored in your browser's local storage.
+- [documentation.md](documentation.md): a tutorial, how-to guides, the reference (REST API, settings, shortcuts, where data is stored), and explanations of the design decisions.
+- [tests.md](tests.md): what the tests cover, how to set up the browsers, and screenshots of the tested states.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to work on the code and add a tool.
 
-## Development
-
-```bash
-cd frontend
-npm run build     # production build, also a quick check that everything compiles
-npm run preview   # serve the production build; the backend must be running
-```
-
-### Tests
+## Tests
 
 ```bash
 cd backend && npm test                          # API and server tests
@@ -177,34 +120,14 @@ cd frontend && npm run test:e2e:production      # smoke tests against the built 
 cd frontend && npm run test:e2e:browsers        # core browser tests in Firefox and WebKit
 ```
 
-[tests.md](tests.md) explains what is covered, how to set up the browsers, and shows screenshots of the tested states. A GitHub Actions workflow in `.github/workflows/tests.yml` runs everything on each push.
-
-### Project structure
-
-```
-OrganizeMe/
-├── backend/           Express API with SQLite
-├── docs/screenshots/  Images used in this README
-└── frontend/          Vue 3, Vite, Pinia
-    └── src/
-        ├── App.vue         Book layout, tabs, shortcuts, design tokens
-        ├── components/     Shared UI: dialog, save status, item list, empty state
-        ├── composables/    Save status and dialog state
-        ├── modules/        One folder per tool: components, services, stores, manifest
-        │   └── registry.js The list of tools; App.vue only works through it
-        ├── styles/         book.css – cover, pages, tabs
-        └── utils/          API client, debounce, dates, address check, search
-```
-
-### Backup
-
-Stop the backend, then copy `backend/entries.db` together with `entries.db-wal` and `entries.db-shm` if they exist. The files are excluded from Git on purpose.
+A GitHub Actions workflow in `.github/workflows/tests.yml` runs everything on each push.
 
 ## Known limitations
 
 - Single user. The API has no authentication, so run it only on a machine you trust.
 - Markdown is rendered without sanitising, because only your own notes are shown. Add a sanitiser such as DOMPurify before exposing the app to other people.
 - Switching an entry between rich text and Markdown starts it empty, because the two formats cannot be converted into each other.
+- The older routes (`entries`, `drawings`, `snippets`) do not check their input as strictly as the newer ones, see [documentation.md](documentation.md#why-only-the-new-routes-check-their-input).
 
 ## Contributing
 

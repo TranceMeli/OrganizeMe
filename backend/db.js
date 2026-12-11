@@ -88,6 +88,19 @@ export async function initDb() {
     )
   `)
 
+  // date is "YYYY-MM-DD" and time "HH:MM" (or NULL for an all-day event), both plain text on purpose:
+  // text sorts correctly and no time zone can shift an event to another day
+  await run(`
+    CREATE TABLE IF NOT EXISTS events (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      date TEXT NOT NULL,
+      time TEXT,
+      note TEXT NOT NULL DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `)
+
   // One row per setting, the value is JSON
   await run(`
     CREATE TABLE IF NOT EXISTS settings (

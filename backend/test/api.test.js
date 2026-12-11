@@ -391,3 +391,150 @@ describe('settings', () => {
     assert.ok((await call('GET', '/todos')).body.some(t => t.id === todo.id))
   })
 })
+
+describe('events', () => {
+  const event = (extra = {}) => ({ title: 'Dentist', date: '2026-12-11', time: '09:30', note: 'Bring the card', ...extra })
+
+  test('creates an event with a generated id', async () => {
+    const res = await call('POST', '/events', event())
+    assert.equal(res.status, 200)
+    assert.match(res.body.id, UUID)
+    assert.equal(res.body.title, 'Dentist')
+    assert.equal(res.body.date, '2026-12-11')
+    assert.equal(res.body.time, '09:30')
+    assert.equal(res.body.note, 'Bring the card')
+    assert.ok(res.body.created_at)
+  })
+
+  test('an event without a time is an all-day event, and the note defaults to empty', async () => {
+    const res = await call('POST', '/events', { title: 'Holiday', date: '2026-12-24' })
+    assert.equal(res.body.time, null)
+    assert.equal(res.body.note, '')
+
+    const cleared = await call('POST', '/events', { title: 'Cleared', date: '2026-12-24', time: '' })
+    assert.equal(cleared.body.time, null)
+  })
+
+  test('trims the title', async () => {
+    const res = await call('POST', '/events', event({ title: '  Dentist  ' }))
+    assert.equal(res.body.title, 'Dentist')
+  })
+
+  test('lists events by date, all-day first within a day, then by time', async () => {
+    const make = async (title, date, time) => (await call('POST', '/events', { title, date, time })).body.id
+    const ids = [
+      await make('late', '2031-01-02', '18:00'),
+      await make('early', '2031-01-02', '07:15'),
+      await make('all day', '2031-01-02'),
+      await make('before', '2031-01-01', '23:59'),
+      await make('after', '2031-02-01')
+    ]
+    const mine = (await call('GET', '/events')).body.map(e => e.id).filter(id => ids.includes(id))
+    assert.deepEqual(mine, [ids[3], ids[2], ids[1], ids[0], ids[4]])
+  })
+
+  test('keeps the order of events that share a date and time', async () => {
+    const a = (await call('POST', '/events', { title: 'a', date: '2032-05-05', time: '10:00' })).body.id
+    const b = (await call('POST', '/events', { title: 'b', date: '2032-05-05', time: '10:00' })).body.id
+    const mine = (await call('GET', '/events')).body.map(e => e.id).filter(id => [a, b].includes(id))
+    assert.deepEqual(mine, [a, b])
+  })
+
+  test('updates an event, including moving it to another day and clearing the time', async () => {
+    const { body: created } = await call('POST', '/events', event())
+    const put = await call('PUT', `/events/${created.id}`, { id: created.id, title: 'Moved', date: '2027-01-05', time: null, note: '' })
+    assert.deepEqual(put.body, { success: true })
+
+    const saved = (await call('GET', '/events')).body.find(e => e.id === created.id)
+    assert.equal(saved.title, 'Moved')
+    assert.equal(saved.date, '2027-01-05')
+    assert.equal(saved.time, null)
+    assert.equal(saved.note, '')
+  })
+
+  test('deletes an event, and deleting it again is harmless', async () => {
+    const { body: created } = await call('POST', '/events', event())
+    assert.equal((await call('DELETE', `/events/${created.id}`)).status, 200)
+    assert.ok(!(await call('GET', '/events')).body.some(e => e.id === created.id))
+    assert.equal((await call('DELETE', `/events/${created.id}`)).status, 200)
+  })
+
+  test('updating an id that is not there creates nothing', async () => {
+    const before = (await call('GET', '/events')).body.length
+    const res = await call('PUT', '/events/does-not-exist', event())
+    assert.equal(res.status, 200)
+    assert.equal((await call('GET', '/events')).body.length, before)
+  })
+
+  test('stores quotes in a title safely', async () => {
+    const title = `Robert'); DROP TABLE events;--`
+    const { body } = await call('POST', '/events', event({ title }))
+    assert.equal(body.title, title)
+    assert.equal((await call('GET', '/events')).status, 200)
+  })
+
+  describe('rejects events that are not valid', () => {
+    const cases = [
+      ['no title', { title: undefined }, /title/],
+      ['an empty title', { title: '' }, /title/],
+      ['a title of only spaces', { title: '   ' }, /title/],
+      ['a title that is not text', { title: 5 }, /title/],
+      ['a title over 200 characters', { title: 'x'.repeat(201) }, /title/],
+      ['no date', { date: undefined }, /date/],
+      ['a date that is not text', { date: 20261211 }, /date/],
+      ['a date in the wrong format', { date: '11.12.2026' }, /date/],
+      ['a date with a time attached', { date: '2026-12-11T10:00:00Z' }, /date/],
+      ['a month 13', { date: '2026-13-01' }, /date/],
+      ['a month 0', { date: '2026-00-10' }, /date/],
+      ['a day 0', { date: '2026-05-00' }, /date/],
+      ['the 31st of a 30-day month', { date: '2026-04-31' }, /date/],
+      ['the 29th of February in a normal year', { date: '2026-02-29' }, /date/],
+      ['the 29th of February in a century year', { date: '2100-02-29' }, /date/],
+      ['a time of 24:00', { time: '24:00' }, /time/],
+      ['a time with 60 minutes', { time: '10:60' }, /time/],
+      ['a time without leading zero', { time: '9:30' }, /time/],
+      ['a time with seconds', { time: '09:30:00' }, /time/],
+      ['a time that is a number', { time: 930 }, /time/],
+      ['a note that is not text', { note: 7 }, /note/],
+      ['a note over 5000 characters', { note: 'x'.repeat(5001) }, /note/]
+    ]
+    for (const [name, extra, message] of cases) {
+      test(`${name} (create and update)`, async () => {
+        const { body: created } = await call('POST', '/events', event())
+        const bad = { ...event(), ...extra }
+
+        const post = await call('POST', '/events', bad)
+        assert.equal(post.status, 400)
+        assert.match(post.body.error, message)
+
+        const put = await call('PUT', `/events/${created.id}`, bad)
+        assert.equal(put.status, 400)
+
+        // A refused update leaves the event as it was
+        const kept = (await call('GET', '/events')).body.find(e => e.id === created.id)
+        assert.equal(kept.title, 'Dentist')
+      })
+    }
+
+    test('a body that is not an object', async () => {
+      const res = await call('POST', '/events', [])
+      assert.equal(res.status, 400)
+    })
+
+    test('refused events are not stored', async () => {
+      const before = (await call('GET', '/events')).body.length
+      await call('POST', '/events', event({ date: '2026-02-30' }))
+      assert.equal((await call('GET', '/events')).body.length, before)
+    })
+  })
+
+  test('accepts the 29th of February in a leap year, also a century leap year', async () => {
+    assert.equal((await call('POST', '/events', event({ date: '2028-02-29' }))).status, 200)
+    assert.equal((await call('POST', '/events', event({ date: '2000-02-29' }))).status, 200)
+  })
+
+  test('accepts a title of 200 characters and a note of 5000', async () => {
+    const res = await call('POST', '/events', event({ title: 'x'.repeat(200), note: 'y'.repeat(5000) }))
+    assert.equal(res.status, 200)
+  })
+})

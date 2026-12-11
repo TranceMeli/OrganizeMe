@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { goTo, openApp, openNotebook, resetData, seed, shot } from './helpers'
+import { api, goTo, openApp, openNotebook, resetData, seed, setTools, shot } from './helpers'
 
 test.beforeEach(async ({ page }) => {
   await resetData()
@@ -57,6 +57,35 @@ test.describe('automatic accessibility scan (axe, WCAG 2.2 AA)', () => {
         expect(violations, describeViolations(violations)).toEqual([])
       })
     }
+  }
+
+  for (const [name, setup] of [
+    ['day mode', async () => {}],
+    ['night mode', async (page) => { await page.getByLabel('Night mode').check() }],
+    ['a narrow screen', async (page) => { await page.setViewportSize({ width: 420, height: 820 }) }]
+  ]) {
+    test(`the calendar with events in ${name} has no violations`, async ({ page }) => {
+      await setTools(['notebook', 'drawing', 'todo', 'code', 'calendar'])
+      const day = new Date()
+      const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+      await api.create('events', { title: 'Dentist', date: iso, time: '09:30', note: 'Bring the card' })
+      await api.create('events', { title: 'Birthday', date: iso, note: '' })
+      await page.reload()
+      await page.waitForSelector('.pg-body')
+      await setup(page)
+      await goTo(page, 'Calendar')
+      await expect(page.locator('.cal-title')).toBeVisible()
+
+      let { violations } = await scan(page)
+      expect(violations, describeViolations(violations)).toEqual([])
+
+      if (name === 'a narrow screen') {
+        await page.locator('.page-switch').getByRole('button', { name: 'Agenda' }).click()
+        await expect(page.locator('.event').first()).toBeVisible()
+        ;({ violations } = await scan(page))
+        expect(violations, describeViolations(violations)).toEqual([])
+      }
+    })
   }
 
   test('the open confirmation dialog has no violations', async ({ page }) => {

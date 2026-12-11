@@ -96,7 +96,7 @@ test.describe('the tools of a diary', () => {
 
   test('ignores a tool in the settings that this version does not have', async ({ page }) => {
     await seed()
-    await setTools(['calendar', 'todo'], { order: ['calendar', 'notebook', 'todo'] })
+    await setTools(['reminders', 'todo'], { order: ['reminders', 'notebook', 'todo'] })
     await openApp(page, { waitFor: '.new-input' })
 
     expect(await tabNames(page)).toEqual(['Todos'])
@@ -104,7 +104,7 @@ test.describe('the tools of a diary', () => {
 
   test('uses the other tools when every saved tool is unknown', async ({ page }) => {
     await seed()
-    await setTools(['links'], { order: ['links'] })
+    await setTools(['reminders'], { order: ['reminders'] })
     await openApp(page)
 
     expect(await tabNames(page)).toEqual(['Notebook', 'Drawing', 'Todos', 'Code'])
@@ -244,7 +244,7 @@ test.describe('choosing tools in the app', () => {
     await expect(dialog(page).getByRole('button', { name: /Developer/ })).toHaveAttribute('aria-pressed', 'true')
 
     await dialog(page).getByRole('button', { name: /Everything/ }).click()
-    expect(await tabNames(page)).toHaveLength(4)
+    expect(await tabNames(page)).toEqual(['Notebook', 'Drawing', 'Todos', 'Code', 'Calendar'])
   })
 
   test('a tool switched on later loads its data', async ({ page }) => {

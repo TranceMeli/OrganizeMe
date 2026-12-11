@@ -67,7 +67,7 @@ beforeEach(() => {
   snippets.getSnippets.mockResolvedValue([{ id: 's1', title: 'Fib', code: '', language: 'javascript' }])
   // An existing diary with all four tools; the welcome page has its own tests
   settingsService.getSettings.mockResolvedValue({
-    tools: { order: ['notebook', 'drawing', 'todo', 'code'], enabled: ['notebook', 'drawing', 'todo', 'code'], seen: ['notebook', 'drawing', 'todo', 'code'], welcomed: true }
+    tools: { order: ['notebook', 'drawing', 'todo', 'code', 'calendar'], enabled: ['notebook', 'drawing', 'todo', 'code'], seen: ['notebook', 'drawing', 'todo', 'code', 'calendar'], welcomed: true }
   })
   settingsService.saveSettings.mockResolvedValue()
 })

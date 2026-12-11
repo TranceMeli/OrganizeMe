@@ -38,10 +38,15 @@ describe('WelcomePage', () => {
     expect(chosenIds(wrapper)).toEqual(['notebook', 'drawing'])
   })
 
-  it('marks the starter set that matches the selection', () => {
+  it('marks the starter set that matches the selection', async () => {
     const wrapper = make()
-    // Notebook and Todos is exactly the Planner set
-    expect(wrapper.findAll('.starter').filter(b => b.attributes('aria-pressed') === 'true').map(b => b.text())).toEqual([expect.stringContaining('Planner')])
+    const pressed = () => wrapper.findAll('.starter').filter(b => b.attributes('aria-pressed') === 'true').map(b => b.text())
+    // Notebook and Todos is not a set of its own
+    expect(pressed()).toEqual([])
+
+    await card(wrapper, 'todo').find('input').setValue(false)
+    await card(wrapper, 'drawing').find('input').setValue(true)
+    expect(pressed()).toEqual([expect.stringContaining('Writer')])
   })
 
   it('disables "Start writing" with nothing chosen, and says why', async () => {

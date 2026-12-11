@@ -12,11 +12,14 @@ import { useSettingsStore } from '@/stores/settingsStore'
 let wrapper
 let store
 
+const ALL = ['notebook', 'drawing', 'todo', 'code', 'calendar']
+const FOUR = ALL.slice(0, 4) // the calendar stays hidden
+
 async function open(tools = {}) {
   setActivePinia(createPinia())
   service.saveSettings.mockResolvedValue()
   service.getSettings.mockResolvedValue({
-    tools: { order: ['notebook', 'drawing', 'todo', 'code'], enabled: ['notebook', 'drawing', 'todo', 'code'], seen: ['notebook', 'drawing', 'todo', 'code'], welcomed: true, ...tools }
+    tools: { order: ALL, enabled: ALL, seen: ALL, welcomed: true, ...tools }
   })
   store = useSettingsStore()
   await store.load()
@@ -43,7 +46,8 @@ describe('ToolsDialog', () => {
   it('lists the tools in the book in the saved order, and the others below', async () => {
     await open({ order: ['code', 'notebook', 'drawing', 'todo'], enabled: ['code', 'todo'] })
     expect(names('[aria-label="Tools in your book"]')).toEqual(['code', 'todo'])
-    expect(names('[aria-label="Tools not in your book"]')).toEqual(['notebook', 'drawing'])
+    // A tool the saved order does not know yet, here the calendar, joins the hidden ones
+    expect(names('[aria-label="Tools not in your book"]')).toEqual(['notebook', 'drawing', 'calendar'])
   })
 
   it('has no "not in your book" list while every tool is shown', async () => {
@@ -88,7 +92,7 @@ describe('ToolsDialog', () => {
   })
 
   it('moves a tool up and down, with named buttons', async () => {
-    await open()
+    await open({ enabled: FOUR })
     await wrapper.find('[aria-label="Move Drawing down"]').trigger('click')
     expect(store.enabledIds).toEqual(['notebook', 'todo', 'drawing', 'code'])
 
@@ -98,7 +102,7 @@ describe('ToolsDialog', () => {
   })
 
   it('disables the buttons that cannot move further', async () => {
-    await open()
+    await open({ enabled: FOUR })
     expect(wrapper.find('[aria-label="Move Notebook up"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[aria-label="Move Code down"]').attributes('disabled')).toBeDefined()
     expect(wrapper.find('[aria-label="Move Drawing up"]').attributes('disabled')).toBeUndefined()

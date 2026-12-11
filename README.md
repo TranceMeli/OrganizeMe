@@ -108,6 +108,10 @@ The response is the stored todo:
 | `todos` | `title`, `done` |
 | `snippets` | `title`, `code`, `language` |
 
+### Events
+
+`/events` works like the collections above, with one difference: it checks what it receives and answers `400` with `{ "error": "…" }` for anything invalid. `title` is required (up to 200 characters), `date` must be a real day written `YYYY-MM-DD`, `time` is optional and written `HH:MM` (no time means an all-day event), and `note` is optional text (up to 5000 characters). `GET /events` lists by date, all-day events first within a day, then by time. Dates are plain text on purpose, so no time zone can move an event to another day.
+
 ### Settings
 
 `GET /settings` returns the saved settings, `{}` for a new diary. `PUT /settings` saves them, `DELETE /settings` forgets them so the next start looks like a new diary (the content stays). The only setting today is `tools`:

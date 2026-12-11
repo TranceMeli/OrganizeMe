@@ -27,18 +27,21 @@ export const api = {
   update: (collection, id, item) => call('PUT', `/${collection}/${id}`, item)
 }
 
-const ALL_TOOLS = ['notebook', 'drawing', 'todo', 'code']
+// The four tools every existing diary shows, and every tool the app knows. A new tool starts hidden,
+// so a test diary lists the calendar as known but not shown, the same as a diary after an update.
+const ORIGINAL_TOOLS = ['notebook', 'drawing', 'todo', 'code']
+const ALL_TOOLS = [...ORIGINAL_TOOLS, 'calendar']
 
 /**
  * Empties every collection, so each test starts from a known state. The diary is left as an
- * existing one with all four tools; pass { newDiary: true } to get one that has not been welcomed.
+ * existing one with the four original tools; pass { newDiary: true } to get one that has not been welcomed.
  */
 export async function resetData({ newDiary = false } = {}) {
-  for (const collection of ['entries', 'drawings', 'todos', 'snippets']) {
+  for (const collection of ['entries', 'drawings', 'todos', 'snippets', 'events']) {
     for (const item of await api.list(collection)) await call('DELETE', `/${collection}/${item.id}`)
   }
   await call('DELETE', '/settings')
-  if (!newDiary) await setTools(ALL_TOOLS)
+  if (!newDiary) await setTools(ORIGINAL_TOOLS)
 }
 
 /** Saves which tools a diary shows, the way the app would, without going through the screen. */

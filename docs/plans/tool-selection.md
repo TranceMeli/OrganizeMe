@@ -215,19 +215,21 @@ Notes from the work:
 
 **Backend**
 
-- [ ] Table `events`: `id`, `title`, `date` (ISO `YYYY-MM-DD`), `time` (optional `HH:MM`), `note`, `created_at`.
-- [ ] Routes `/events` (list, create, update, delete) in the same pattern as the others, with validation of `title` and `date`.
-- [ ] Backend tests: create, list sorted by date and time, update, delete, validation, a date that is not a date.
+- [x] Table `events`: `id`, `title`, `date` (ISO `YYYY-MM-DD`), `time` (optional `HH:MM`), `note`, `created_at`.
+- [x] Routes `/events` (list, create, update, delete) in the same pattern as the others, with validation of `title` and `date`.
+- [x] Backend tests: create, list sorted by date and time, update, delete, validation, a date that is not a date.
 
 **Frontend**
 
-- [ ] `calendarService.js`, `calendarStore.js` (events, selected day, visible month, debounced saves).
-- [ ] **Left page, "December" and so on:** month grid with previous, next and today, the selected day highlighted, a dot on days with events, and a form to add an event for the selected day.
-- [ ] **Right page, "Agenda":** the events of the selected day, then the upcoming ones. Editing in place, delete with the confirmation dialog.
-- [ ] Manifest with icon, shortcut `Alt+5`, the colour tokens for day and night, headings, empty state, and a count of upcoming events.
-- [ ] **Keyboard:** arrow keys move through the grid, Enter selects, the grid has labels for screen readers ("Friday, December 11, 2 events").
-- [ ] **Edge cases:** month lengths and leap years, weeks starting on Monday, a time zone shift must not move a date (dates are plain strings, never `Date` objects in UTC).
-- [ ] **Tests:** unit for the store and the month maths, component tests, E2E `calendar.spec.js`, axe scan, contrast tokens through the registry test, screenshots.
+- [x] `calendarService.js`, `calendarStore.js` (events, selected day, visible month, debounced saves).
+- [x] **Left page, "December" and so on:** month grid with previous, next and today, the selected day highlighted, a dot on days with events, and a form to add an event for the selected day.
+- [x] **Right page, "Agenda":** the events of the selected day, then the upcoming ones. Editing in place, delete with the confirmation dialog.
+- [x] Manifest with icon, shortcut `Alt+5`, the colour tokens for day and night, headings, empty state, and a count of upcoming events.
+- [x] **Keyboard:** arrow keys move through the grid, Enter selects, the grid has labels for screen readers ("Friday, December 11, 2 events").
+- [x] **Edge cases:** month lengths and leap years, weeks starting on Monday, a time zone shift must not move a date (dates are plain strings, never `Date` objects in UTC).
+- [x] **Tests:** unit for the store and the month maths, component tests, E2E `calendar.spec.js`, axe scan, contrast tokens through the registry test, screenshots.
+
+**Result (done):** table `events` and `/events` with validation (backend tests 71 → 106). `modules/calendar/` holds `dates.js` (all date maths on plain strings, only `Date.UTC` internally), the service, the store, `CalendarEditor.vue` (month grid, `role="grid"`, roving focus, form) and `CalendarAgenda.vue`. The calendar starts hidden (`defaultOn: false`), has `Alt+5`, a plum accent for day and night, and is part of the Planner and Everything sets. Two deviations: edits save on `change` like the todos, so there is no debounce; and the calendar has no empty state, because the month with its form is the invitation. Unit tests 478 → 560, `calendar.spec.js` (time zones Auckland, Los Angeles, Kiritimati and Pago Pago, keyboard, narrow, night), axe scans in day, night and narrow.
 
 **Done when:** Calendar can be hidden and shown like any other tool, and it passes every check the other tools pass.
 

@@ -6,7 +6,7 @@ test.beforeEach(async () => { await resetData() })
 const tabNames = (page) => page.locator('.tab:not(.tab-tools)').evaluateAll(tabs => tabs.map(t => t.getAttribute('aria-label')))
 
 test.describe('the tools of a diary', () => {
-  test('shows all four tools while nothing has been chosen', async ({ page }) => {
+  test('shows all four tools for a diary that has all of them', async ({ page }) => {
     await seed()
     await openApp(page)
     expect(await tabNames(page)).toEqual(['Notebook', 'Drawing', 'Todos', 'Code'])

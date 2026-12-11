@@ -4,6 +4,7 @@ import { tools } from './modules/registry'
 import { useSettingsStore } from './stores/settingsStore'
 import DialogHost from './components/DialogHost.vue'
 import ToolsDialog from './components/ToolsDialog.vue'
+import WelcomePage from './components/WelcomePage.vue'
 import SaveStatus from './components/SaveStatus.vue'
 import EmptyState from './components/EmptyState.vue'
 import PageSkeleton from './components/PageSkeleton.vue'
@@ -82,6 +83,15 @@ const tabTools = computed(() => {
   return shown
 })
 const moreCount = computed(() => modules.value.length - tabTools.value.length)
+
+// A new diary has not been welcomed yet. Waiting for the settings keeps an existing diary from
+// flashing the welcome page while they load.
+const welcoming = computed(() => settings.loaded && !settings.welcomed)
+
+function startDiary(ids) {
+  if (!settings.complete(ids)) return
+  activeModule.value = settings.enabledIds[0]
+}
 
 const toolsOpen = ref(false)
 const toolsTabRef = ref(null)
@@ -228,12 +238,14 @@ onBeforeUnmount(() => {
       >
         <div class="ribbon"></div>
 
-        <div v-if="narrow" class="seg page-switch" role="group" aria-label="Page">
+        <div v-if="narrow && !welcoming" class="seg page-switch" role="group" aria-label="Page">
           <button :aria-pressed="page === 'write'" @click="page = 'write'">{{ current.short }}</button>
           <button :aria-pressed="page === 'list'" @click="page = 'list'">{{ headings.right }}</button>
         </div>
 
-        <div class="spread">
+        <WelcomePage v-if="welcoming" @start="startDiary" />
+
+        <div v-else class="spread">
           <section class="pg" v-show="!narrow || page === 'write'">
             <header class="pg-head">
               <div>
@@ -267,7 +279,7 @@ onBeforeUnmount(() => {
 
         <div class="edge"></div>
 
-        <nav class="tabs" aria-label="Tools">
+        <nav v-if="!welcoming" class="tabs" aria-label="Tools">
           <div
             v-for="(m, i) in tabTools"
             :key="m.id"

@@ -184,18 +184,28 @@ Notes from the work:
 
 **Goal:** a new diary starts with a choice instead of four fixed tools.
 
-- [ ] **`WelcomePage.vue`** inside the book layout: a greeting on the left page with the starter sets, cards for every tool on the right page, and a "Start writing" button. Notebook and Todos are preselected. The tabs appear at the page edge while the user chooses.
-- [ ] **When it shows:** settings are loaded and `welcomed` is not true. Because of the upgrade in phase 2, only a database without any content ever sees it.
-- [ ] **Starting:** "Start writing" is disabled until one tool is picked. It saves the choice with `welcomed: true`, opens the first chosen tool, and the usual empty state invites the first entry.
-- [ ] **Server down at the first start:** the existing error banner and Try again apply. The page does not show an unsaved choice as saved.
-- [ ] **Narrow screens:** one page, cards in a single column.
-- [ ] **Tests:**
+- [x] **`WelcomePage.vue`** inside the book layout: a greeting on the left page with the starter sets, cards for every tool on the right page, and a "Start writing" button. Notebook and Todos are preselected. The tabs appear at the page edge while the user chooses.
+- [x] **When it shows:** settings are loaded and `welcomed` is not true. Because of the upgrade in phase 2, only a database without any content ever sees it.
+- [x] **Starting:** "Start writing" is disabled until one tool is picked. It saves the choice with `welcomed: true`, opens the first chosen tool, and the usual empty state invites the first entry.
+- [x] **Server down at the first start:** the existing error banner and Try again apply. The page does not show an unsaved choice as saved.
+- [x] **Narrow screens:** one page, cards in a single column.
+- [x] **Tests:**
   - unit: cards toggle, presets replace the selection, Start is disabled with nothing selected
   - E2E: an empty database shows the welcome page, the choice creates the right tabs, a reload goes straight to the diary, and a database that already holds entries never shows it
   - axe scan for the welcome page, also narrow and at night
   - screenshots
 
 **Done when:** a fresh install and an upgraded diary both behave as described.
+
+**Result (done):** unit 470, backend 71, Chromium 171, production 13, Firefox 62, WebKit 61 (1 skipped, as before), all green. The welcome page passes the axe scan in day, night and narrow layout.
+
+Notes from the work:
+
+- While the welcome page is showing, the tab column is hidden instead of previewing the choice live; the choice becomes tabs when "Start writing" is pressed.
+- If saving the first choice fails, the usual save indicator in the page header shows "Couldn't save" with Retry; the diary does not pretend it was stored.
+- The E2E helper `resetData()` now leaves an existing diary with all four tools; `resetData({ newDiary: true })` gives one that shows the welcome page.
+- The cards use the class `tool-card`: a plain `.card` collides with unscoped styles of the code and drawing pages.
+- The dev server port is now 5174 (`frontend/vite.config.js`), because 5173 is taken on this machine.
 
 ---
 

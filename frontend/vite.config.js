@@ -11,6 +11,12 @@ export default defineConfig({
     // The devtools overlay needs a real browser and only slows the tests down
     ...(process.env.VITEST ? [] : [vueDevTools()]),
   ],
+  server: {
+    // 5173, Vite's default, is taken on this machine. strictPort stops Vite from silently
+    // picking another port, so the address stays the same on every start.
+    port: 5174,
+    strictPort: true
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))

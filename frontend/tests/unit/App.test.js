@@ -65,8 +65,10 @@ beforeEach(() => {
   drawings.getDrawings.mockResolvedValue([{ id: 'd1', title: 'Sketch', data: '' }])
   todos.getTodos.mockResolvedValue([{ id: 't1', title: 'A', done: 0 }, { id: 't2', title: 'B', done: 1 }])
   snippets.getSnippets.mockResolvedValue([{ id: 's1', title: 'Fib', code: '', language: 'javascript' }])
-  // A diary that has not chosen its tools yet: the server has no settings
-  settingsService.getSettings.mockResolvedValue({})
+  // An existing diary with all four tools; the welcome page has its own tests
+  settingsService.getSettings.mockResolvedValue({
+    tools: { order: ['notebook', 'drawing', 'todo', 'code'], enabled: ['notebook', 'drawing', 'todo', 'code'], seen: ['notebook', 'drawing', 'todo', 'code'], welcomed: true }
+  })
   settingsService.saveSettings.mockResolvedValue()
 })
 
@@ -454,7 +456,7 @@ describe('narrow screens', () => {
 describe('chosen tools', () => {
   const chosen = (tools) => ({ tools: { order: ['notebook', 'drawing', 'todo', 'code'], seen: [], welcomed: true, ...tools } })
 
-  it('shows all four tools for a diary that has not chosen yet', async () => {
+  it('shows all four tools for a diary that has all of them', async () => {
     const wrapper = await mountApp()
     expect(wrapper.findAll('.tab:not(.tab-tools)').map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Drawing', 'Todos', 'Code'])
   })
@@ -646,5 +648,74 @@ describe('tools dialog', () => {
   it('has no dot for a diary that has seen every tool', async () => {
     const wrapper = await mountApp()
     expect(wrapper.find('.tab-dot').exists()).toBe(false)
+  })
+})
+
+describe('welcome page', () => {
+  const newDiary = () => settingsService.getSettings.mockResolvedValue({})
+
+  it('shows for a diary without settings, with no tabs', async () => {
+    newDiary()
+    const wrapper = await mountApp()
+
+    expect(wrapper.find('#welcome-title').text()).toBe('Welcome')
+    expect(wrapper.find('.tabs').exists()).toBe(false)
+    expect(wrapper.find('.page-switch').exists()).toBe(false)
+  })
+
+  it('never shows for a diary that was welcomed', async () => {
+    const wrapper = await mountApp()
+    expect(wrapper.find('#welcome-title').exists()).toBe(false)
+    expect(wrapper.find('.tabs').exists()).toBe(true)
+  })
+
+  it('does not flash while the settings are still loading', async () => {
+    settingsService.getSettings.mockReturnValue(new Promise(() => {}))
+    const wrapper = await mountApp()
+    expect(wrapper.find('#welcome-title').exists()).toBe(false)
+  })
+
+  it('does not show while the server cannot be reached', async () => {
+    settingsService.getSettings.mockRejectedValue(new TypeError('Failed to fetch'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const wrapper = await mountApp()
+    expect(wrapper.find('.load-error').exists()).toBe(true)
+    expect(wrapper.find('#welcome-title').exists()).toBe(false)
+  })
+
+  it('starts the diary with the chosen tools, opens the first one and saves the choice', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    newDiary()
+    const wrapper = await mountApp()
+
+    await wrapper.find('.btn-start').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('#welcome-title').exists()).toBe(false)
+    expect(wrapper.findAll('.tab:not(.tab-tools)').map(t => t.attributes('aria-label'))).toEqual(['Notebook', 'Todos'])
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('notebook')
+
+    await vi.advanceTimersByTimeAsync(500)
+    expect(settingsService.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ welcomed: true, enabled: ['notebook', 'todo'] }))
+    vi.useRealTimers()
+  })
+
+  it('is not shown again once the welcome has been completed', async () => {
+    newDiary()
+    const wrapper = await mountApp()
+    await wrapper.find('.btn-start').trigger('click')
+    await flushPromises()
+    expect(useSettingsStore(wrapper.pinia).welcomed).toBe(true)
+  })
+
+  it('opens the first chosen tool, even when it is not the one used last', async () => {
+    newDiary()
+    localStorage.setItem('organizeme-ui', JSON.stringify({ tool: 'code' }))
+    const wrapper = await mountApp()
+    await wrapper.findAll('.starter').find(b => b.text().includes('Developer')).trigger('click')
+    await wrapper.find('.btn-start').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('notebook')
   })
 })

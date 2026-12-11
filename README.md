@@ -69,7 +69,7 @@ cd frontend
 npm run dev
 ```
 
-Open the address that Vite prints, usually <http://localhost:5173>. The backend listens on <http://localhost:3001>.
+Open <http://localhost:5174> (set in `frontend/vite.config.js`; Vite fails instead of picking another port when it is taken). The backend listens on <http://localhost:3001>.
 
 On the first start the backend creates `backend/entries.db`. Click **New entry** to write your first page.
 

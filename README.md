@@ -7,7 +7,7 @@
 ![SQLite](https://img.shields.io/badge/SQLite-3-003b57?logo=sqlite&logoColor=white&style=for-the-badge&logoSize=auto)
 ![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2020.19-5fa04e?logo=nodedotjs&logoColor=white&style=for-the-badge&logoSize=auto)
 
-OrganizeMe is a personal digital diary that runs on your own computer. Notes, drawings, todos, and code snippets live in one place, laid out as an open leather-bound book with one tab per tool. Everything is stored in a local SQLite file, with no account and no cloud.
+OrganizeMe is a personal digital diary that runs on your own computer. Notes, drawings, todos, code snippets, events, and links live in one place, laid out as an open leather-bound book with one tab per tool. You choose which tools your book shows. Everything is stored in a local SQLite file, with no account and no cloud.
 
 **Status:** experimental personal project, in active development.
 
@@ -15,11 +15,15 @@ OrganizeMe is a personal digital diary that runs on your own computer. Notes, dr
 
 ## Features
 
-- **Four tools, one tab each:** notebook, drawing, todos, and code snippets. The page color follows the active tool.
+- **Six tools, one tab each:** notebook, drawing, todos, code snippets, calendar, and links. The page color follows the active tool.
+- **Choose your tools:** a welcome page offers starter sets (Writer, Planner, Everything) on the first start, and the Tools tab switches tools on and off later. Hiding a tool only removes its tab, its data stays in the database and returns when you switch it on again. A new tool starts hidden with a "New" badge. The choice is stored in the database.
 - **Notebook:** write in rich text (TipTap) or Markdown. The right page shows a live preview.
 - **Drawing:** canvas with pen, eraser, color, and stroke width. Drawings are stored as PNG.
-- **Todos:** open and done lists with a progress bar.
+- **Todos:** open and done lists with a progress bar and optional due dates. Overdue todos are marked with an icon and text, and filters show all, today, or overdue.
 - **Code:** snippets in the Monaco editor with syntax highlighting for ten languages.
+- **Calendar:** events with an optional time and end time, shown as a month, a week, or an agenda. Dates are plain text, so no time zone can move an event to another day. There is no sync with Google or Outlook, on purpose, because that would need an account and the cloud.
+- **Links:** web addresses in collections. Only `http` and `https` addresses are accepted, links open in a new tab without access to the book, and nothing is loaded from the linked sites.
+- **Quick add and search:** the buttons in the header of the left page (or `Alt` + `Q` and `Alt` + `S`) add a note, todo, or event without leaving the current tool, and search every tool you show.
 - **Autosave with feedback:** a status next to each page title shows "Saving…", "Saved 7:47 PM", or "Couldn't save" with a retry button.
 - **Day and night mode**, and a choice between handwriting (Caveat) and an easy-read font for entries.
 - **Resizable book:** drag the bottom right corner. On screens narrower than 900 px it shows one page at a time.
@@ -79,15 +83,17 @@ On the first start the backend creates `backend/entries.db`. Click **New entry**
 
 | Keys | Action |
 |---|---|
-| `Alt` + `1` to `4` | Switch to notebook, drawing, todos, or code |
+| `Alt` + `1` to `6` | Switch to the tool in that position: notebook, drawing, todos, code, calendar, links |
+| `Alt` + `Q` | Quick add a note, todo, or event |
+| `Alt` + `S` | Search all shown tools |
 | `Alt` + `N` | Create a new item in the current tool (in Todos: jump to the new-todo field) |
-| `Esc` | Close the confirmation dialog |
+| `Esc` | Close a dialog |
 
 Ctrl shortcuts are not used because browsers reserve `Ctrl` + digits and `Ctrl` + `N`.
 
 ### Talking to the API directly
 
-Every collection (`entries`, `drawings`, `todos`, `snippets`) supports `GET /<name>`, `POST /<name>`, `PUT /<name>/:id`, and `DELETE /<name>/:id`.
+Every collection (`entries`, `drawings`, `todos`, `snippets`, `events`, `links`) supports `GET /<name>`, `POST /<name>`, `PUT /<name>/:id`, and `DELETE /<name>/:id`.
 
 ```bash
 curl -X POST http://localhost:3001/todos \
@@ -105,12 +111,18 @@ The response is the stored todo:
 |---|---|
 | `entries` | `title`, `content`, `mode` (`richtext` or `markdown`) |
 | `drawings` | `title`, `data` (PNG as a data URL) |
-| `todos` | `title`, `done` |
+| `todos` | `title`, `done`, `due` (optional, `YYYY-MM-DD`) |
 | `snippets` | `title`, `code`, `language` |
+| `events` | `title`, `date`, `time`, `end_time`, `note` |
+| `links` | `title`, `url`, `note`, `collection` |
 
-### Events
+### Events and links
 
-`/events` works like the collections above, with one difference: it checks what it receives and answers `400` with `{ "error": "…" }` for anything invalid. `title` is required (up to 200 characters), `date` must be a real day written `YYYY-MM-DD`, `time` is optional and written `HH:MM` (no time means an all-day event), and `note` is optional text (up to 5000 characters). `GET /events` lists by date, all-day events first within a day, then by time. Dates are plain text on purpose, so no time zone can move an event to another day.
+`/events` and `/links` work like the collections above, with one difference: they check what they receive and answer `400` with `{ "error": "…" }` for anything invalid. `/todos` does the same for `due`.
+
+- **Events:** `title` is required (up to 200 characters), `date` must be a real day written `YYYY-MM-DD`, `time` is optional and written `HH:MM` (no time means an all-day event), `end_time` is optional, needs a `time`, and must be later than it, and `note` is optional text (up to 5000 characters). `GET /events` lists by date, all-day events first within a day, then by time. Dates are plain text on purpose, so no time zone can move an event to another day.
+- **Todos:** `due` is optional. `null`, an empty string, or no value means no due date. A `PUT` without `due` clears it.
+- **Links:** `url` is required and must be an `http` or `https` address without user name or password (`javascript:`, `data:`, `file:` and the like are refused). `title` defaults to the host name, `note` is optional text (up to 5000 characters), and `collection` is an optional name (up to 60 characters).
 
 ### Settings
 
@@ -119,9 +131,9 @@ The response is the stored todo:
 ```json
 {
   "tools": {
-    "order": ["notebook", "drawing", "todo", "code"],
+    "order": ["notebook", "drawing", "todo", "code", "calendar", "links"],
     "enabled": ["notebook", "todo"],
-    "seen": ["notebook", "drawing", "todo", "code"],
+    "seen": ["notebook", "drawing", "todo", "code", "calendar", "links"],
     "welcomed": true
   }
 }
@@ -181,7 +193,7 @@ OrganizeMe/
         ├── modules/        One folder per tool: components, services, stores, manifest
         │   └── registry.js The list of tools; App.vue only works through it
         ├── styles/         book.css – cover, pages, tabs
-        └── utils/          API client, debounce, date formatting
+        └── utils/          API client, debounce, dates, address check, search
 ```
 
 ### Backup

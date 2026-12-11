@@ -4,13 +4,13 @@ OrganizeMe is tested on four levels. Each level answers a different question, so
 
 | Level | Tool | Answers the question | Location | Tests |
 |---|---|---|---|---|
-| API and server | Node test runner | Does the backend store and return the right data, and does the server start and upgrade a database correctly? | `backend/test/` | 38 |
-| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 355 |
-| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 127 |
-| Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 11 |
-| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 62 in Firefox, 61 in WebKit (1 skipped, see [Known gaps](#known-gaps)) |
+| API and server | Node test runner | Does the backend store and return the right data, and does the server start and upgrade a database correctly? | `backend/test/` | 162 |
+| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 697 |
+| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 281 |
+| Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 13 |
+| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 62 in Firefox, 62 in WebKit (1 skipped, see [Known gaps](#known-gaps)) |
 
-In total, 655 test runs. Last full run: November 19, 2026. No test failed.
+In total, 1,277 test runs. Last full run: December 11, 2026. No test failed.
 
 A GitHub Actions workflow is set up to run all of this on every push, see [Continuous integration](#continuous-integration).
 
@@ -76,8 +76,8 @@ The workflow could not be run on this machine, only checked for valid syntax. It
 
 | File | Tests | Checked |
 |---|---|---|
-| `api.test.js` | 33 | Entries, drawings, todos and snippets: create with generated ids and defaults, list, update, delete, a missing title is rejected, the Markdown mode, PNG data URLs, a 2 MB drawing is accepted and a body above 10 MB is rejected, the done flag as 1 and 0, multi-line and Unicode code, newest item first even within the same second, CORS, unique ids, quotes in titles cannot break the SQL, unknown routes answer 404, updating or deleting an unknown id answers success (documented, see [Known gaps](#known-gaps)) |
-| `server.test.js` | 5 | `server.js` started as a real process: it listens on `PORT`, creates the database at `DB_PATH`, keeps the data across a restart, exits with a clear message when the database cannot be opened, and upgrades a database from before the Markdown mode existed |
+| `api.test.js` | 151 | Entries, drawings, todos and snippets: create with generated ids and defaults, list, update, delete, a missing title is rejected, the Markdown mode, PNG data URLs, a 2 MB drawing is accepted and a body above 10 MB is rejected, the done flag as 1 and 0, multi-line and Unicode code, newest item first even within the same second, CORS, unique ids, quotes in titles cannot break the SQL, unknown routes answer 404, updating or deleting an unknown id answers success (documented, see [Known gaps](#known-gaps)). Settings: the shape is checked, an invalid body answers 400, `DELETE` forgets them. Todos with due dates: a real day or none, a `PUT` without `due` clears it. Events: real calendar days including leap years, optional time and end time (the end needs a start and must be later), all-day events first in the list, length limits. Links: only `http` and `https` are saved (a table of `javascript:` variants, `data:`, `file:`, `blob:`, `mailto:` and more is refused, also on update, and nothing is stored then), no user name or password in the address, the host name as the title, length limits, quotes in a title |
+| `server.test.js` | 11 | `server.js` started as a real process: it listens on `PORT`, creates the database at `DB_PATH`, keeps the data across a restart, exits with a clear message when the database cannot be opened, and upgrades a database from before the Markdown mode, before due dates, and before end times existed |
 
 ## What the unit and component tests cover
 
@@ -86,24 +86,37 @@ The workflow could not be run on this machine, only checked for valid syntax. It
 | `utils/debounce.test.js` | 6 | Delay, latest arguments win, a separate timer per item, custom ids, failed saves are logged |
 | `utils/api.test.js` | 11 | Request paths and methods, JSON bodies, error messages, retryable and non-retryable failures |
 | `utils/date.test.js` | 3 | US date format with weekday, padding, empty values |
+| `utils/dates.test.js` | 24 | Calendar maths on plain `YYYY-MM-DD` strings: leap years, month grids, weeks, due status (overdue, today, later), durations and time ranges |
+| `utils/search.test.js` | 8 | Every word must match, case is ignored, the query is plain text and not a pattern, HTML is stripped, snippets |
+| `utils/url.test.js` | 13 | Only `http` and `https` pass, a list of other schemes is refused, spaces, passwords, empty input, `safeHref` |
 | `config.test.js` | 3 | The backend address, its override with `VITE_API_BASE`, and its use by every request |
-| `services.test.js` | 16 | Each of the four services calls the right path and method |
+| `services.test.js` | 18 | Each service calls the right path and method |
+| `registry.test.js` | 37 | Every tool manifest has the whole contract, unique ids, shortcuts, and colour tokens; the `quickAdd` and `search` entries behave; starter sets only name real tools |
 | `composables/useSaveStatus.test.js` | 12 | Idle, saving, saved, error, parallel requests, stale failures, retry, dismiss |
 | `composables/useDialog.test.js` | 6 | Confirm resolves true or false, a second dialog cancels the first, defaults |
-| `stores/entryStore.test.js` | 17 | Load, create, delete with confirmation, debounced autosave, switching entries, a mode switch starts empty |
+| `stores/entryStore.test.js` | 17 | Load, create (also from quick add), delete with confirmation, debounced autosave, switching entries, a mode switch starts empty |
 | `stores/todoStore.test.js` | 15 | Open and done lists, trim and ignore blank titles, toggle flips at once, rename, delete |
 | `stores/drawingStore.test.js` | 11 | Numbering, one save per burst of strokes, a pending save survives switching |
 | `stores/codeStore.test.js` | 10 | Starter snippet, title, code and language saves, delete, language list |
+| `stores/settingsStore.test.js` | 32 | Loading and saving the tool choice, tools missing from the saved settings join as hidden and new, unknown ids are ignored, order, the first-start flow, a failed save |
+| `todo/todo-due.test.js` | 19 | Due dates in the store: order, overdue and today lists, filters, setting and clearing a date, the due chip |
+| `calendar/calendarStore.test.js` | 32 | Events by day, the three views and their paging, end times (an end before the start is refused), the saved view |
+| `calendar/calendar-components.test.js` | 53 | Month grid with arrow keys and roving focus, week view, agenda list, add form, event fields, names for screen readers |
+| `links/links.test.js` | 24 | Link store, grouping by collection, the form with its live address check, links open with `rel="noopener noreferrer"`, a bad address in the data is shown as text and never as a link, HTML in a note stays text |
 | `components/simple-components.test.js` | 15 | Page actions, item list, empty state, loading skeleton |
 | `components/SaveStatus.test.js` | 7 | Live region, every state in words and icon, Retry and Dismiss |
 | `components/DialogHost.test.js` | 17 | Alert dialog roles, Cancel focused first, Escape, backdrop click, focus trap, focus returns, also in browsers that do not focus clicked buttons |
+| `components/ToolsDialog.test.js` | 18 | The tool list, switches, order, the "not in your book" list, starter sets, at least one tool stays on |
+| `components/WelcomePage.test.js` | 8 | The first-start page, starter sets, choosing and starting |
+| `components/QuickAddSearch.test.js` | 21 | Quick add: kinds, fields, messages, rapid entry, focus; search: grouped results, limits, no results, opening a result |
 | `components/todo-components.test.js` | 20 | Todo editor and preview: sections, add, toggle, rename, delete, names for screen readers, progress and its edge cases |
 | `components/preview-components.test.js` | 12 | Entry preview (rich text, Markdown, badges, dates) and drawing preview |
 | `components/EntryEditor.test.js` | 20 | The real rich text editor in jsdom: toolbar, text box role, saving, bold, font size, switching entries never mixes up text, Markdown mode, mode switch |
 | `components/DrawingCanvas.test.js` | 24 | Pen and eraser strokes with a recorded canvas, colour and width, one save per burst, clear with confirmation, resizing, switching drawings |
 | `components/code-components.test.js` | 18 | Code editor with a fake Monaco (language, theme, typing, switching without saving, dispose) and the highlighted preview, including unknown languages and HTML in code |
-| `App.test.js` | 45 | Start-up, skeleton, tabs, shortcuts, empty states, server errors, night mode, easy-read, saved settings, blocked storage, resizing, narrow layout |
-| `design-rules.test.js` | 67 | Colour contrast of every token pair in day and night mode, no text below 12 px, no removed focus rings, reduced motion, reading width |
+| `App.test.js` | 79 | Start-up, skeleton, welcome page, tabs and their order, shortcuts, empty states, server errors, night mode, easy-read, saved settings, blocked storage, resizing, narrow layout, the Tools dialog, quick add and search |
+| `App.overflow.test.js` | 5 | More tools than fit the book: the "+N more" tab, with made-up tools |
+| `design-rules.test.js` | 79 | Colour contrast of every token pair in day and night mode for every tool, no text below 12 px, no removed focus rings, reduced motion, reading width |
 
 ### Design rules as tests
 
@@ -126,14 +139,14 @@ The workflow could not be run on this machine, only checked for valid syntax. It
 
 | Area | Statements |
 |---|---|
-| Whole frontend | 93.8 % (branches 89.1 %, functions 92.3 %, lines 95.4 %) |
-| `App.vue` | 87.7 % |
-| Shared components | 98 to 100 % per file |
-| Stores | 97 to 100 % per file |
+| Whole frontend | 96.0 % (branches 93.3 %, functions 94.6 %, lines 96.8 %) |
+| `App.vue` | 92.6 % |
+| Shared and new dialogs | 95 to 100 % per file |
+| Stores | 96 to 100 % per file |
 | `EntryEditor.vue` | 91.5 % |
 | `CodeEditor.vue` | 94.3 % |
 | `CodePreview.vue` | 92.8 % |
-| `TodoEditor.vue` | 87.0 % |
+| `TodoEditor.vue` | 90.3 % |
 | `DrawingCanvas.vue` | 92.7 % |
 
 The coverage figure is for the unit and component tests only. The browser tests are not measured, so the real coverage is higher. Monaco and the canvas are replaced by fakes in the unit tests, which check what the components ask for, not what the browser draws. The browser tests check that.
@@ -147,15 +160,21 @@ The coverage figure is for the unit and component tests only. The browser tests 
 | `notebook.spec.js` | 11 | First entry from the empty state, autosave and reload, saved time, rename, switching entries without mixing content, toolbar formatting, Markdown preview, mode switch, numbering |
 | `drawing.spec.js` | 11 | Tools, pen and eraser on a real canvas, chosen colour, saved PNG, reload, clear with confirmation, new and delete |
 | `todos.spec.js` | 12 | Sections, progress, add with Enter and the plus button, blank todos, check off and back, rename, delete with confirmation, all done |
+| `todos-due.spec.js` | 11 | Due dates: add with a date, order, overdue and today marked with icon and text, the All, Today and Overdue filters, clearing a date, axe scan in day, night and narrow |
 | `code.spec.js` | 10 | Snippet in Monaco, highlighted preview, typing is saved, rename, language, new snippet, switching without mixing, delete |
+| `calendar.spec.js` | 38 | Adding events, the month grid with the keyboard, all-day and timed events, end times and durations, week and agenda views and the saved choice, 29 days in February, "today" in four time zones (Auckland, Los Angeles, Kiritimati, Pago Pago), narrow screen |
+| `links.spec.js` | 26 | Saving into collections, links open in a new tab without access to the book, the live address check, `javascript:`, `data:`, `file:` and `vbscript:` are not saved (also not by the server), a bad address already in the data is plain text, a note stays text, no request to other hosts, search, narrow, night, axe scan |
+| `quick-search.spec.js` | 28 | Quick add of a note, todo, and event, rapid entry, search across tools and opening a result, narrow screen, axe scan in day, night and narrow |
+| `tools.spec.js` | 28 | Only the saved tools show, in the saved order; settings are requested before data and a hidden tool's data is not; a hidden tool keeps its data and returns with it; unknown ids and damaged saved settings are handled; shortcuts keep their digit; the Tools dialog opens, closes with Escape, traps the keyboard, hides and shows tools, reorders with the keyboard, locks the last tool, applies a starter set; night mode and the narrow bottom sheet |
+| `welcome.spec.js` | 13 | The first-start page for an empty diary, starter sets, it is not shown twice, existing diaries and a server error skip it, narrow screen, keyboard only, axe scan |
 | `layout.spec.js` | 30 | Tabs and shortcuts, tooltips, night mode and its persistence, easy-read font, resizing and its limits, narrow layout, no sideways scrolling from 420 to 1920 px |
 | `states.spec.js` | 18 | Loading skeleton, three empty states, server error and Try again, failed save and Retry, Dismiss, slow save, the confirmation dialog |
-| `accessibility.spec.js` | 24 | axe scan of every tool in both modes plus dialog, empty state, narrow layout and error banner, keyboard operation, focus rings, names, live region, reduced motion |
+| `accessibility.spec.js` | 34 | axe scan of every tool in both modes plus dialog, empty state, narrow layout and error banner, keyboard operation, focus rings, names, live region, reduced motion |
 | `robustness.spec.js` | 11 | The connection drops and returns mid-session, several failed edits and one Retry, a later save replaces an old failure, two tabs (last save wins), 300 entries, a 3 MB drawing, damaged saved settings, no requests to other websites, bundled fonts |
 
 ### Production build tests
 
-`frontend/tests/production/production.spec.js`, 11 tests. They build the app with `vite build`, serve it with `vite preview`, and use the same helpers as the browser tests. The development server adds tools such as the Vue devtools, so only these tests show what a user receives.
+`frontend/tests/production/production.spec.js`, 13 tests. They build the app with `vite build`, serve it with `vite preview`, and use the same helpers as the browser tests. The development server adds tools such as the Vue devtools, so only these tests show what a user receives.
 
 - the app starts, loads data, and a first entry can be written and saved
 - every tool opens without console errors or warnings, without requests to other websites, and without failed requests
@@ -231,6 +250,28 @@ The images are produced by the browser tests, so they show what the tests actual
 |---|
 | ![Empty code](docs/tests/state-empty-code.png) |
 
+### Tools and new tools
+
+| Six tools in the book | Choose your tools |
+|---|---|
+| ![Six tools](docs/tests/tabs-six-tools.png) | ![Tools dialog](docs/tests/tools-dialog.png) |
+
+| Welcome page | Todos with due dates |
+|---|---|
+| ![Welcome page](docs/tests/welcome.png) | ![Todos with due dates](docs/tests/todos-due.png) |
+
+| Calendar, month | Calendar, week |
+|---|---|
+| ![Calendar](docs/tests/calendar.png) | ![Calendar week view](docs/tests/calendar-week.png) |
+
+| Calendar, agenda | Links |
+|---|---|
+| ![Calendar agenda](docs/tests/calendar-agenda.png) | ![Links](docs/tests/links.png) |
+
+| Quick add | Search |
+|---|---|
+| ![Quick add](docs/tests/quick-add.png) | ![Search](docs/tests/search.png) |
+
 ### Dialog and focus
 
 | Delete confirmation | Delete confirmation, night |
@@ -282,6 +323,10 @@ These are things the tests do not cover, or pin down on purpose.
 - **Two tabs overwrite each other.** There is no live sync. A test pins the current behaviour: the tab that saves last wins, and its old title can overwrite a rename from the other tab.
 - **Unknown ids answer success.** Updating or deleting an id that does not exist returns `{ "success": true }` instead of 404. Tests pin this so that a change is a decision, not an accident.
 - **The backend rejects bad input only by accident.** A missing title fails because of a database constraint. The tests check that it is rejected, not which status code it uses.
+- **The "+N more" tab menu is not tested in a browser.** Six tools fit the book, so the overflow needs a seventh tool. A unit test covers it with made-up tools. Add a browser test when the seventh tool arrives.
+- **Calendar sync is not built.** There is nothing to test, on purpose: it would need an account and the cloud.
+- **Only the new tools' own routes check their input.** `/events`, `/links`, `/settings` and `due` on todos answer `400` with a message. The older routes keep their behaviour, see above.
+- **Firefox and WebKit run the core specs.** The calendar, links, quick add and Tools dialog are tested in Chromium only, as are the axe scans.
 - **The GitHub Actions workflow has not run yet.** It was checked for syntax only.
 
 ## Adding a test

@@ -39,13 +39,16 @@ The end-to-end tests use their own database. When you try the app by hand, use a
 
 Every tool describes itself in a manifest, and `App.vue` only works through the registry in `frontend/src/modules/registry.js`. A tool is complete when it has all of these:
 
-1. A folder under `frontend/src/modules/<tool>/` with `components/`, `services/`, `stores/`, and an `index.js` manifest. Copy the manifest of an existing tool: `id`, `label`, `short`, `shortcut`, `icon`, the two lazily loaded pages, `useStore`, `load`, `count`, `create`, `headings`, and `empty`.
+1. A folder under `frontend/src/modules/<tool>/` with `components/`, `services/`, `stores/`, and an `index.js` manifest. Copy the manifest of an existing tool: `id`, `label`, `short`, `description`, `defaultOn`, `shortcut`, `icon`, the two lazily loaded pages, `useStore`, `load`, `count`, `create`, `headings`, and `empty`. A new tool should start hidden (`defaultOn: false`), so existing diaries are not changed.
 2. An entry in `registry.js`.
 3. Four colour tokens in `App.vue`: `--tool-<id>` and `--tool-<id>-hover`, for day and for night. The contrast tests pick the tool up from the registry on their own.
 4. A shortcut digit that no other tool uses.
 5. An empty state, deletion through the confirmation dialog, and saves through the save indicator.
-6. Unit tests for the store and the components, an end-to-end spec, and an axe scan.
-7. A row in the README and in `tests.md`, and screenshots.
+6. A backend table and routes that check their input and answer `400` with `{ "error": "…" }`, with API tests. Add the table to `backend/db.js`, and a column to an existing table with `ALTER TABLE` so older databases are upgraded.
+7. Optional manifest entries that join the tool to the shared features: `quickAdd` (`label`, `fields`, `create(store, values)`) for the quick add dialog, and `search(store, query)` with `reveal(store, id)` for the search. Leave them out if the tool does not fit.
+8. Unit tests for the store and the components, an end-to-end spec, and an axe scan in day mode, night mode, and on a narrow screen.
+9. Add the tool to `ALL_TOOLS` and to the cleanup list in `frontend/tests/e2e/helpers.js`.
+10. A row in the README and in `tests.md`, and screenshots.
 
 `tests/unit/registry.test.js` checks the contract and fails with a message that names the missing piece.
 

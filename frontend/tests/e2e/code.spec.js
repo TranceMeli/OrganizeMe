@@ -23,8 +23,8 @@ test.describe('code snippets', () => {
   })
 
   test('saves typed code', async ({ page, browserName }) => {
-    // Playwright's WebKit on Windows does not deliver Ctrl+A to Monaco, so the code cannot be replaced
-    test.skip(browserName === 'webkit' && process.platform === 'win32', 'Ctrl+A does not reach Monaco in WebKit on Windows')
+    // Playwright's WebKit does not deliver Ctrl+A to Monaco on Windows or Linux, so the code cannot be replaced
+    test.skip(browserName === 'webkit', 'Ctrl+A does not reach Monaco in Playwright\'s WebKit')
     await page.locator('.monaco-editor .view-lines').click()
     await page.keyboard.press('Control+A')
     await page.keyboard.type('const answer = 42')

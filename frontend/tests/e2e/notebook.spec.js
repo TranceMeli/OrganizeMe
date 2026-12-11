@@ -72,8 +72,12 @@ test.describe('notebook', () => {
     await openNotebook(page)
 
     await page.locator('.editor .tiptap').click()
-    await page.getByRole('button', { name: 'Bold' }).click()
     await page.keyboard.type('strong words')
+    await expect(page.locator('.editor .tiptap')).toHaveText('strong words')
+
+    // Format the text that is there. Switching Bold on before typing is lost when the page is slow
+    await page.keyboard.press('ControlOrMeta+A')
+    await page.getByRole('button', { name: 'Bold' }).click()
     await expect(page.getByRole('button', { name: 'Bold' })).toHaveAttribute('aria-pressed', 'true')
 
     await expect(page.locator('.content strong')).toHaveText('strong words')

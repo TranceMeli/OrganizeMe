@@ -318,7 +318,7 @@ These are things the tests do not cover, or pin down on purpose.
 - **Touch devices.** The narrow layout is tested with a small window, not with a touch screen.
 - **Visual regressions.** The screenshots document the states but are not compared pixel by pixel, because fonts and rendering differ between systems.
 - **Safari on a Mac.** WebKit is tested through Playwright's build on Windows, which is close to Safari but not the same.
-- **One WebKit test is skipped on Windows.** "Saves typed code" selects all text in Monaco with Ctrl+A, which Playwright's WebKit on Windows does not deliver. It runs on other systems.
+- **One WebKit test is skipped.** "Saves typed code" selects all text in Monaco with Ctrl+A, which Playwright's WebKit does not deliver on Windows or on Linux (found by the first CI run). It runs in Chromium and Firefox.
 - **Markdown is rendered without sanitising**, see [Known limitations](README.md#known-limitations). There is no test for scripts in Markdown, because that would fail today. Write one together with the fix.
 - **Two tabs overwrite each other.** There is no live sync. A test pins the current behaviour: the tab that saves last wins, and its old title can overwrite a rename from the other tab.
 - **Unknown ids answer success.** Updating or deleting an id that does not exist returns `{ "success": true }` instead of 404. Tests pin this so that a change is a decision, not an accident.

@@ -150,4 +150,84 @@ describe('database upgrade', () => {
     assert.equal(row.content, '<p>old</p>')
     assert.equal(row.mode, 'richtext', 'an old entry becomes a rich text entry')
   })
+
+  // Helper for the next tests: build a database, then start the current code on it
+  function upgrade({ before, preload = [] }) {
+    const dbPath = path.join(workDir, `upgrade-${Math.random().toString(36).slice(2)}.db`)
+    const script = `
+      import sqlite3 from 'sqlite3'
+      const old = new sqlite3.Database(process.env.DB_PATH)
+      const run = (sql) => new Promise((resolve, reject) => old.run(sql, (e) => (e ? reject(e) : resolve())))
+      for (const sql of ${JSON.stringify(preload)}) await run(sql)
+      await new Promise(r => old.close(r))
+
+      const { db, initDb } = await import('./db.js')
+      // Twice, because initDb() runs on every start and the second run must change nothing
+      await initDb()
+      await initDb()
+      const rows = await new Promise(r => db.all('SELECT key, value FROM settings', (e, rows) => r(rows)))
+      console.log(JSON.stringify(rows.map(row => [row.key, JSON.parse(row.value)])))
+      process.exit(0)
+    `
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: backendDir,
+      env: { ...process.env, DB_PATH: dbPath },
+      encoding: 'utf8'
+    })
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout.trim().split('\n').pop())
+  }
+
+  const TABLES = [
+    "CREATE TABLE entries (id TEXT PRIMARY KEY, title TEXT NOT NULL, content TEXT NOT NULL, mode TEXT DEFAULT 'richtext', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)",
+    "CREATE TABLE drawings (id TEXT PRIMARY KEY, title TEXT NOT NULL, data TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)",
+    "CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT NOT NULL, done INTEGER DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)",
+    "CREATE TABLE snippets (id TEXT PRIMARY KEY, title TEXT NOT NULL, code TEXT, language TEXT DEFAULT 'javascript', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+  ]
+
+  test('gives a diary that already has content its four original tools, and skips the welcome page', () => {
+    const settings = upgrade({ preload: [...TABLES, "INSERT INTO todos (id, title) VALUES ('t1', 'Old todo')"] })
+
+    assert.deepEqual(settings, [['tools', {
+      order: ['notebook', 'drawing', 'todo', 'code'],
+      enabled: ['notebook', 'drawing', 'todo', 'code'],
+      seen: ['notebook', 'drawing', 'todo', 'code'],
+      welcomed: true
+    }]])
+  })
+
+  test('counts every kind of content, not only the first', () => {
+    for (const [table, insert] of [
+      ['entries', "INSERT INTO entries (id, title, content) VALUES ('e1', 'T', 'c')"],
+      ['drawings', "INSERT INTO drawings (id, title) VALUES ('d1', 'T')"],
+      ['snippets', "INSERT INTO snippets (id, title) VALUES ('s1', 'T')"]
+    ]) {
+      const settings = upgrade({ preload: [...TABLES, insert] })
+      assert.equal(settings.length, 1, `content in ${table} should count`)
+    }
+  })
+
+  test('leaves a brand-new diary without settings, so the welcome page appears', () => {
+    assert.deepEqual(upgrade({ preload: [] }), [])
+    assert.deepEqual(upgrade({ preload: TABLES }), [])
+  })
+
+  test('does not overwrite settings the user has already chosen', () => {
+    const chosen = { order: ['code', 'notebook'], enabled: ['code'], seen: [], welcomed: true }
+    const settings = upgrade({
+      preload: [
+        ...TABLES,
+        "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+        `INSERT INTO settings (key, value) VALUES ('tools', '${JSON.stringify(chosen)}')`,
+        "INSERT INTO todos (id, title) VALUES ('t1', 'Old todo')"
+      ]
+    })
+    assert.deepEqual(settings, [['tools', chosen]])
+  })
+
+  test('writes the original tools only once, however often the server starts', () => {
+    const settings = upgrade({ preload: [...TABLES, "INSERT INTO todos (id, title) VALUES ('t1', 'x')"] })
+    // The helper starts the database twice, so a second write would fail on the primary key or show up twice
+    assert.equal(settings.length, 1)
+  })
 })

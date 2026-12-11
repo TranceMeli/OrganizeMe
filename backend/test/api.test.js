@@ -273,3 +273,121 @@ describe('items that do not exist', () => {
     assert.equal(second.status, 200)
   })
 })
+
+describe('settings', () => {
+  const tools = (extra = {}) => ({
+    order: ['notebook', 'drawing', 'todo', 'code'],
+    enabled: ['notebook', 'todo'],
+    seen: ['notebook', 'drawing', 'todo', 'code'],
+    welcomed: true,
+    ...extra
+  })
+
+  // The first test relies on a diary that has not saved settings yet
+  test('starts without any settings', async () => {
+    const res = await call('GET', '/settings')
+    assert.equal(res.status, 200)
+    assert.deepEqual(res.body, {})
+  })
+
+  test('saves the tools and returns them', async () => {
+    const put = await call('PUT', '/settings', { tools: tools() })
+    assert.deepEqual(put.body, { success: true })
+
+    const res = await call('GET', '/settings')
+    assert.deepEqual(res.body, { tools: tools() })
+  })
+
+  test('replaces the previous choice instead of adding to it', async () => {
+    await call('PUT', '/settings', { tools: tools() })
+    await call('PUT', '/settings', { tools: tools({ enabled: ['code'] }) })
+
+    const { body } = await call('GET', '/settings')
+    assert.deepEqual(body.tools.enabled, ['code'])
+  })
+
+  test('keeps the order the user chose', async () => {
+    const order = ['code', 'todo', 'drawing', 'notebook']
+    await call('PUT', '/settings', { tools: tools({ order, enabled: order }) })
+    assert.deepEqual((await call('GET', '/settings')).body.tools.order, order)
+  })
+
+  test('does not need to know the tools, so a tool of a later version is accepted', async () => {
+    const order = ['notebook', 'calendar', 'links']
+    const res = await call('PUT', '/settings', { tools: tools({ order, enabled: order, seen: [] }) })
+    assert.equal(res.status, 200)
+  })
+
+  test('treats a missing seen list as empty', async () => {
+    const { seen, ...withoutSeen } = tools()
+    await call('PUT', '/settings', { tools: withoutSeen })
+    assert.deepEqual((await call('GET', '/settings')).body.tools.seen, [])
+  })
+
+  describe('rejects settings that are not valid', () => {
+    const invalid = [
+      ['a body that is not an object', 'tools', 'not an object'],
+      ['a list instead of an object', 'tools', []],
+      ['an order that is not a list', 'tools', { ...{ enabled: ['a'], welcomed: true }, order: 'a' }],
+      ['an enabled list that is missing', 'tools', { order: ['a'], welcomed: true }],
+      ['no enabled tool at all', 'tools', { order: ['a'], enabled: [], welcomed: true }],
+      ['an enabled tool that is not in the order', 'tools', { order: ['a'], enabled: ['b'], welcomed: true }],
+      ['the same tool twice in the order', 'tools', { order: ['a', 'a'], enabled: ['a'], welcomed: true }],
+      ['the same tool twice in enabled', 'tools', { order: ['a'], enabled: ['a', 'a'], welcomed: true }],
+      ['an id that is not text', 'tools', { order: [1], enabled: [1], welcomed: true }],
+      ['an empty id', 'tools', { order: [''], enabled: [''], welcomed: true }],
+      ['an id that is too long', 'tools', { order: ['x'.repeat(41)], enabled: ['x'.repeat(41)], welcomed: true }],
+      ['more than 50 tools', 'tools', (() => { const ids = Array.from({ length: 51 }, (_, i) => `t${i}`); return { order: ids, enabled: ids, welcomed: true } })()],
+      ['a welcomed flag that is not true or false', 'tools', { order: ['a'], enabled: ['a'], welcomed: 'yes' }],
+      ['a missing welcomed flag', 'tools', { order: ['a'], enabled: ['a'] }],
+      ['a seen list that is not a list', 'tools', { order: ['a'], enabled: ['a'], seen: 'a', welcomed: true }],
+      ['a setting nobody knows inside the tools', 'tools', { order: ['a'], enabled: ['a'], welcomed: true, theme: 'dark' }]
+    ]
+
+    for (const [name, key, value] of invalid) {
+      test(`${name}`, async () => {
+        const before = (await call('GET', '/settings')).body
+        const res = await call('PUT', '/settings', { [key]: value })
+
+        assert.equal(res.status, 400)
+        assert.equal(typeof res.body.error, 'string')
+        assert.deepEqual((await call('GET', '/settings')).body, before, 'a rejected request must not change anything')
+      })
+    }
+
+    test('a setting nobody knows', async () => {
+      const res = await call('PUT', '/settings', { colour: 'red' })
+      assert.equal(res.status, 400)
+      assert.match(res.body.error, /unknown setting/)
+    })
+
+    test('an empty body', async () => {
+      assert.equal((await call('PUT', '/settings', {})).status, 400)
+    })
+
+    test('a body that is a list', async () => {
+      assert.equal((await call('PUT', '/settings', [])).status, 400)
+    })
+
+    test('a valid setting next to an invalid one saves neither', async () => {
+      await call('DELETE', '/settings')
+      const res = await call('PUT', '/settings', { tools: tools(), colour: 'red' })
+      assert.equal(res.status, 400)
+      assert.deepEqual((await call('GET', '/settings')).body, {})
+    })
+  })
+
+  test('forgets everything on DELETE, so the next start looks like a new diary', async () => {
+    await call('PUT', '/settings', { tools: tools() })
+    const res = await call('DELETE', '/settings')
+
+    assert.deepEqual(res.body, { success: true })
+    assert.deepEqual((await call('GET', '/settings')).body, {})
+  })
+
+  test('leaves the diary content alone when the settings are reset', async () => {
+    const { body: todo } = await call('POST', '/todos', { title: 'Still here' })
+    await call('DELETE', '/settings')
+    assert.ok((await call('GET', '/todos')).body.some(t => t.id === todo.id))
+  })
+})

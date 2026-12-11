@@ -1,15 +1,13 @@
-// Express app with the REST routes for entries, drawings, todos and snippets. Every collection
-// offers the same GET / POST / PUT / DELETE routes, see the endpoint table in the README.
+// Express app with the REST routes for entries, drawings, todos and snippets, and for the settings.
+// Every collection offers the same GET / POST / PUT / DELETE routes, see the endpoint table in the README.
 // server.js starts it; tests import it directly and listen on a random port.
 import express from 'express'
 import cors from 'cors'
 import { db } from './db.js'
 import { randomUUID } from 'crypto'
+import { settingsRouter } from './settings.js'
 
 export const app = express()
-
-// created_at only has second precision, so rowid breaks the tie. Without it, items created within
-// the same second could come back in any order.
 
 // The frontend runs on another port during development, so cross-origin requests must be allowed
 app.use(cors())
@@ -17,6 +15,10 @@ app.use(cors())
 // Drawings arrive as PNG data URLs, which exceed the default 100 kb body limit
 app.use(express.json({ limit: '10mb' }))
 
+app.use('/settings', settingsRouter)
+
+// created_at only has second precision, so rowid breaks the tie. Without it, items created within
+// the same second could come back in any order.
 app.get('/entries', (req, res) => {
   db.all('SELECT * FROM entries ORDER BY created_at DESC, rowid DESC', [], (err, rows) => {
     if (err) return res.status(500).json(err)

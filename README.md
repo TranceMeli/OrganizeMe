@@ -108,6 +108,23 @@ The response is the stored todo:
 | `todos` | `title`, `done` |
 | `snippets` | `title`, `code`, `language` |
 
+### Settings
+
+`GET /settings` returns the saved settings, `{}` for a new diary. `PUT /settings` saves them, `DELETE /settings` forgets them so the next start looks like a new diary (the content stays). The only setting today is `tools`:
+
+```json
+{
+  "tools": {
+    "order": ["notebook", "drawing", "todo", "code"],
+    "enabled": ["notebook", "todo"],
+    "seen": ["notebook", "drawing", "todo", "code"],
+    "welcomed": true
+  }
+}
+```
+
+`order` lists every tool the user has, `enabled` the ones shown as tabs (at least one, and all of them also in `order`), `seen` the tools whose "New" badge is gone, and `welcomed` whether the welcome page was shown. The API checks the shape, not the names of the tools. Invalid settings are answered with status 400 and `{ "error": "…" }`.
+
 ## Configuration
 
 All settings are optional.

@@ -92,15 +92,24 @@ Notes from the work:
 
 **Goal:** the backend stores which tools a user has, in which order, and whether the welcome page was shown.
 
-- [ ] **Table `settings`** with `key TEXT PRIMARY KEY` and `value TEXT NOT NULL` (JSON). One key, `tools`, holds `{ "order": [...], "enabled": [...], "welcomed": true }`.
-- [ ] **Routes `GET /settings` and `PUT /settings`.** `GET` answers `{}` when nothing is stored yet.
-- [ ] **Validation on `PUT`**, with status 400 and a short message: `order` and `enabled` are arrays of strings, `enabled` is a subset of `order`, at least one tool is enabled, no more than 50 entries, each id at most 40 characters. These are the first routes that validate input, so they set the pattern for later ones.
-- [ ] **The backend does not know the tool ids.** It checks the shape, not the names, so a new tool needs no backend change for its settings.
-- [ ] **Upgrade for existing diaries.** When `initDb()` finds no `tools` setting but at least one row in `entries`, `drawings`, `todos` or `snippets`, it writes the four original tools with `welcomed: true`. A new, empty database gets no row, which is what triggers the welcome page.
-- [ ] **Backend tests:** empty `GET`, `PUT` then `GET`, every validation rule, the settings survive a restart (`server.test.js` style), and the upgrade path for a database with data and for an empty one.
-- [ ] Add both routes to the API table in the README.
+- [x] **Table `settings`** with `key TEXT PRIMARY KEY` and `value TEXT NOT NULL` (JSON). One key, `tools`, holds `{ "order": [...], "enabled": [...], "welcomed": true }`.
+- [x] **Routes `GET /settings` and `PUT /settings`.** `GET` answers `{}` when nothing is stored yet.
+- [x] **Validation on `PUT`**, with status 400 and a short message: `order` and `enabled` are arrays of strings, `enabled` is a subset of `order`, at least one tool is enabled, no more than 50 entries, each id at most 40 characters. These are the first routes that validate input, so they set the pattern for later ones.
+- [x] **The backend does not know the tool ids.** It checks the shape, not the names, so a new tool needs no backend change for its settings.
+- [x] **Upgrade for existing diaries.** When `initDb()` finds no `tools` setting but at least one row in `entries`, `drawings`, `todos` or `snippets`, it writes the four original tools with `welcomed: true`. A new, empty database gets no row, which is what triggers the welcome page.
+- [x] **Backend tests:** empty `GET`, `PUT` then `GET`, every validation rule, the settings survive a restart (`server.test.js` style), and the upgrade path for a database with data and for an empty one.
+- [x] Add both routes to the API table in the README.
 
 **Done when:** the new backend tests pass and the existing ones are unchanged.
+
+**Result (done):** backend 71 tests (33 new), all green; the 38 old ones are untouched.
+
+Notes from the work:
+
+- `settings` also stores `seen` (the tools whose "New" badge is gone), because phase 4 needs it, and the checks accept it from the start.
+- `DELETE /settings` was added. The browser tests need a way back to "new diary", and it is also the honest way to reset a diary without touching its content.
+- `PUT /settings` writes all keys in one statement, so a request either saves everything or nothing.
+- `initDb()` was rewritten with small promise helpers instead of nested callbacks; behaviour is unchanged.
 
 ---
 

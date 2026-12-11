@@ -25,9 +25,10 @@ async function openCalendar(page) {
 const day = (page, iso) => page.locator(`[data-day="${iso}"]`)
 const eventTitles = (page) => page.locator('.event-title')
 
-async function addEvent(page, { title, time, note }) {
+async function addEvent(page, { title, time, end, note }) {
   await page.locator('.cal-title').fill(title)
-  if (time) await page.locator('.cal-time').fill(time)
+  if (time) await page.locator('.cal-time:not(.cal-end)').fill(time)
+  if (end) await page.locator('.cal-end').fill(end)
   if (note) await page.locator('.cal-note').fill(note)
   await page.locator('.add-btn').click()
 }
@@ -243,6 +244,123 @@ test.describe('events', () => {
   test('shows a friendly line for a day without events', async ({ page }) => {
     await openCalendar(page)
     await expect(page.getByText('Nothing planned for this day.')).toBeVisible()
+  })
+})
+
+test.describe('end times', () => {
+  test('adds an event with a start and an end, and shows how long it lasts', async ({ page }) => {
+    await openCalendar(page)
+    await addEvent(page, { title: 'Workshop', time: '09:00', end: '10:30' })
+
+    await expect(page.locator('.event-end')).toHaveValue('10:30')
+    await expect(page.locator('.event-dur')).toHaveText('1 h 30 min')
+    await expect.poll(async () => (await api.list('events'))[0]).toMatchObject({ time: '09:00', end_time: '10:30' })
+    await shot(page, 'calendar-duration')
+  })
+
+  test('does not save an end before the start, and says why', async ({ page }) => {
+    await openCalendar(page)
+    await page.locator('.cal-title').fill('Wrong')
+    await page.locator('.cal-time:not(.cal-end)').fill('10:00')
+    await page.locator('.cal-end').fill('09:00')
+    await expect(page.locator('.problem')).toHaveText('The end must be after the start')
+    await page.locator('.add-btn').click()
+    expect(await api.list('events')).toHaveLength(0)
+
+    await page.locator('.cal-end').fill('11:00')
+    await expect(page.locator('.problem')).toBeHidden()
+    await page.locator('.add-btn').click()
+    await expect.poll(async () => (await api.list('events')).length).toBe(1)
+  })
+
+  test('changes the end time of an event and puts the old one back when it is not after the start', async ({ page }) => {
+    await api.create('events', { title: 'Workshop', date: '2026-12-11', time: '09:00', end_time: '10:00', note: '' })
+    await openCalendar(page)
+
+    await page.locator('.event-end').fill('08:00')
+    await page.locator('.event-end').press('Tab')
+    await expect(page.locator('.event-end')).toHaveValue('10:00')
+
+    await page.locator('.event-end').fill('12:00')
+    await page.locator('.event-end').press('Tab')
+    await expect.poll(async () => (await api.list('events'))[0].end_time).toBe('12:00')
+  })
+
+  test('an all-day event cannot have an end time', async ({ page }) => {
+    await api.create('events', { title: 'Holiday', date: '2026-12-11', note: '' })
+    await openCalendar(page)
+    await expect(page.locator('.event-end')).toBeDisabled()
+  })
+})
+
+test.describe('views', () => {
+  test.beforeEach(async () => {
+    await api.create('events', { title: 'Dentist', date: '2026-12-11', time: '09:00', end_time: '10:00', note: '' })
+    await api.create('events', { title: 'Choir', date: '2026-12-14', time: '18:00', note: '' })
+    await api.create('events', { title: 'Party', date: '2026-12-30', note: '' })
+  })
+
+  const view = (page, name) => page.getByRole('group', { name: 'View' }).getByRole('button', { name })
+
+  test('shows the week of the selected day with the times of its events', async ({ page }) => {
+    await openCalendar(page)
+    await view(page, 'Week').click()
+    await expect(view(page, 'Week')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('.day-block')).toHaveCount(7)
+    await expect(page.locator('.day-block').nth(4).locator('.when')).toHaveText('09:00 to 10:00, 1 h')
+    await expect(page.locator('.day-block').nth(4).locator('.day-head')).toHaveAttribute('aria-current', 'date')
+    await shot(page, 'calendar-week')
+
+    await page.getByRole('button', { name: 'Next week' }).click()
+    await expect(page.locator('.day-block').nth(0).locator('.day-head')).toContainText('Monday 14')
+    await expect(page.locator('.day-block').nth(0).locator('.when')).toHaveText('18:00')
+    await page.getByRole('button', { name: 'Previous week' }).click()
+    await page.getByRole('button', { name: 'Previous week' }).click()
+    await expect(page.locator('.day-block').nth(0).locator('.day-head')).toContainText('Monday 30')
+  })
+
+  test('selects a day from the week and shows its events on the right page', async ({ page }) => {
+    await openCalendar(page)
+    await view(page, 'Week').click()
+    await page.locator('.day-block').nth(5).locator('.day-head').click()
+    await expect(page.locator('#agenda-day')).toHaveText('Saturday, December 12')
+  })
+
+  test('lists the agenda from the selected day on, grouped by day', async ({ page }) => {
+    await openCalendar(page)
+    await view(page, 'Agenda').click()
+    await expect(page.locator('.group')).toHaveCount(3)
+    await expect(page.locator('.group-head').first()).toHaveText('Friday, December 11')
+    await expect(page.getByRole('button', { name: /Next (month|week)/ })).toHaveCount(0)
+    await shot(page, 'calendar-agenda')
+
+    await page.locator('.group-head', { hasText: 'December 14' }).click()
+    await expect(page.locator('.group')).toHaveCount(2)
+  })
+
+  test('remembers the view after a reload', async ({ page }) => {
+    await openCalendar(page)
+    await view(page, 'Week').click()
+    await page.reload()
+    await goTo(page, 'Calendar')
+    await expect(page.locator('.week')).toBeVisible()
+    await expect(view(page, 'Week')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  test('adds an event in the week view to the selected day', async ({ page }) => {
+    await openCalendar(page)
+    await view(page, 'Week').click()
+    await page.locator('.day-block').nth(2).locator('.day-head').click()
+    await addEvent(page, { title: 'Lunch', time: '12:00', end: '13:00' })
+    await expect(page.locator('.day-block').nth(2).locator('.when')).toHaveText('12:00 to 13:00, 1 h')
+  })
+
+  test('the week fits a narrow screen without sideways scrolling', async ({ page }) => {
+    await page.setViewportSize({ width: 420, height: 820 })
+    await openCalendar(page)
+    await view(page, 'Week').click()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await shot(page, 'calendar-week-narrow')
   })
 })
 

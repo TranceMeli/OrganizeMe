@@ -254,16 +254,16 @@ Three changes that follow `organizer-ui-ux.md`. The look of the book stays the s
 
 **1. Todos with due dates**
 
-- [ ] Backend: optional `due` (`YYYY-MM-DD`) on todos, validated when present, existing diaries upgraded in place.
-- [ ] A date field next to the new-todo input and one per todo; open todos sorted by due date, undated ones after.
-- [ ] "Overdue" and "Today" marks with icon **and** text, never colour alone; filters All, Today, Overdue; the page heading counts overdue todos.
-- [ ] Tests: backend validation, store, components, E2E, axe.
+- [x] Backend: optional `due` (`YYYY-MM-DD`) on todos, validated when present, existing diaries upgraded in place.
+- [x] A date field next to the new-todo input and one per todo; open todos sorted by due date, undated ones after.
+- [x] "Overdue" and "Today" marks with icon **and** text, never colour alone; filters All, Today, Overdue; the page heading counts overdue todos.
+- [x] Tests: backend validation, store, components, E2E, axe.
 
 **2. Calendar with duration and views**
 
-- [ ] Optional end time (`end_time`), shown as "09:00 to 10:00, 1 h"; an end before the start is refused.
-- [ ] Views Month, Week and Agenda with one switch, the choice remembered.
-- [ ] Tests as above.
+- [x] Optional end time (`end_time`), shown as "09:00 to 10:00, 1 h"; an end before the start is refused.
+- [x] Views Month, Week and Agenda with one switch, the choice remembered.
+- [x] Tests as above.
 
 **3. Quick add and search**
 

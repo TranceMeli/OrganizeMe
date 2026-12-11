@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { nextTick } from 'vue'
+import CalendarWeek from '@/modules/calendar/components/CalendarWeek.vue'
+import CalendarList from '@/modules/calendar/components/CalendarList.vue'
 
 vi.mock('@/modules/calendar/services/calendarService', () => ({
   getEvents: vi.fn(),
@@ -37,6 +39,7 @@ const mountAgenda = () => (wrapper = mount(CalendarAgenda, { global: { plugins: 
 const day = (iso) => wrapper.find(`[data-day="${iso}"]`)
 
 beforeEach(() => {
+  localStorage.clear()
   vi.clearAllMocks()
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 11, 11, 12, 0)) // Friday, December 11, 2026
@@ -179,7 +182,7 @@ describe('CalendarEditor: adding an event', () => {
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(service.createEvent).toHaveBeenCalledWith({ title: 'Dentist', date: '2026-12-15', time: '09:30', note: 'Bring the card' })
+    expect(service.createEvent).toHaveBeenCalledWith({ title: 'Dentist', date: '2026-12-15', time: '09:30', end_time: null, note: 'Bring the card' })
     expect(wrapper.find('.cal-title').element.value).toBe('')
     expect(wrapper.find('.cal-time').element.value).toBe('')
     expect(document.activeElement).toBe(wrapper.find('.cal-title').element)
@@ -256,7 +259,7 @@ describe('CalendarAgenda', () => {
   it('gives each upcoming event a full spoken label', () => {
     setup(events())
     mountAgenda()
-    expect(wrapper.findAll('.upcoming')[0].attributes('aria-label')).toBe('Monday, December 14 at 18:00: Choir')
+    expect(wrapper.findAll('.upcoming')[0].attributes('aria-label')).toBe('Monday, December 14, 18:00: Choir')
     expect(wrapper.findAll('.upcoming')[1].attributes('aria-label')).toBe('Sunday, December 20: Party')
   })
 
@@ -357,5 +360,165 @@ describe('calendar manifest', () => {
   it('counts every event, for the empty state of the app', () => {
     setup([ev('a', '2020-01-01')])
     expect(calendar.count(store)).toBe(1)
+  })
+})
+
+describe('end times in the form and the agenda', () => {
+  beforeEach(() => service.createEvent.mockImplementation(async (body) => ({ id: 'new', ...body })))
+
+  it('saves a start and an end time', async () => {
+    setup()
+    mountEditor()
+    await wrapper.find('.cal-title').setValue('Meeting')
+    await wrapper.find('.cal-time:not(.cal-end)').setValue('14:00')
+    await wrapper.find('.cal-end').setValue('15:30')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(service.createEvent).toHaveBeenCalledWith(expect.objectContaining({ time: '14:00', end_time: '15:30' }))
+    expect(wrapper.find('.cal-end').element.value).toBe('')
+  })
+
+  it('says why an end that is not after the start cannot be saved, and does not save it', async () => {
+    setup()
+    mountEditor()
+    await wrapper.find('.cal-title').setValue('Meeting')
+    await wrapper.find('.cal-time:not(.cal-end)').setValue('14:00')
+    await wrapper.find('.cal-end').setValue('13:00')
+    expect(wrapper.find('.problem').text()).toBe('The end must be after the start')
+    expect(wrapper.find('.cal-end').attributes('aria-invalid')).toBe('true')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    expect(service.createEvent).not.toHaveBeenCalled()
+  })
+
+  it('asks for a start time before an end time', async () => {
+    setup()
+    mountEditor()
+    await wrapper.find('.cal-end').setValue('13:00')
+    expect(wrapper.find('.problem').text()).toBe('Set a start time first')
+  })
+
+  it('shows the end time and the duration of an event, and saves a change', async () => {
+    setup([{ ...ev('a', '2026-12-11', '09:00', 'Dentist'), end_time: '10:30' }])
+    mountAgenda()
+    expect(wrapper.find('.event-end').element.value).toBe('10:30')
+    expect(wrapper.find('.event-dur').text()).toBe('1 h 30 min')
+    wrapper.find('.event-end').element.value = '11:00'
+    await wrapper.find('.event-end').trigger('change')
+    expect(service.updateEvent).toHaveBeenCalledWith(expect.objectContaining({ end_time: '11:00' }))
+  })
+
+  it('puts the old end time back when the new one is not after the start', async () => {
+    setup([{ ...ev('a', '2026-12-11', '09:00', 'Dentist'), end_time: '10:00' }])
+    mountAgenda()
+    const field = wrapper.find('.event-end')
+    field.element.value = '08:00'
+    await field.trigger('change')
+    await flushPromises()
+    expect(field.element.value).toBe('10:00')
+    expect(service.updateEvent).not.toHaveBeenCalled()
+  })
+
+  it('does not allow an end time for an all-day event', () => {
+    setup([ev('a', '2026-12-11', null, 'Holiday')])
+    mountAgenda()
+    expect(wrapper.find('.event-end').attributes('disabled')).toBeDefined()
+  })
+
+  it('shows the range of an upcoming event', () => {
+    setup([{ ...ev('n', '2026-12-14', '18:00', 'Choir'), end_time: '19:00' }])
+    mountAgenda()
+    expect(wrapper.find('.up-time').text()).toBe('18:00–19:00')
+    expect(wrapper.find('.upcoming').attributes('aria-label')).toBe('Monday, December 14, 18:00 to 19:00, 1 h: Choir')
+  })
+})
+
+describe('the views of the calendar', () => {
+  const events = () => [
+    ev('d', '2026-12-11', '09:00', 'Dentist'),
+    { ...ev('c', '2026-12-14', '18:00', 'Choir'), end_time: '19:30' },
+    ev('p', '2026-12-30', null, 'Party')
+  ]
+
+  it('switches between month, week and agenda, and says which one is shown', async () => {
+    setup(events())
+    mountEditor()
+    const buttons = wrapper.findAll('.view-btn')
+    expect(buttons.map(b => b.text())).toEqual(['Month', 'Week', 'Agenda'])
+    expect(buttons[0].attributes('aria-pressed')).toBe('true')
+    expect(wrapper.find('[role="grid"]').exists()).toBe(true)
+
+    await buttons[1].trigger('click')
+    expect(wrapper.find('[role="grid"]').exists()).toBe(false)
+    expect(wrapper.find('.week').exists()).toBe(true)
+    expect(buttons[1].attributes('aria-pressed')).toBe('true')
+
+    await buttons[2].trigger('click')
+    expect(wrapper.find('.list-view').exists()).toBe(true)
+  })
+
+  it('keeps the form in every view', async () => {
+    setup()
+    mountEditor()
+    for (const button of wrapper.findAll('.view-btn')) {
+      await button.trigger('click')
+      expect(wrapper.find('.cal-title').exists()).toBe(true)
+    }
+  })
+
+  it('names the paging buttons after the view, and has none in the agenda', async () => {
+    setup()
+    mountEditor()
+    expect(wrapper.find('[aria-label="Next month"]').exists()).toBe(true)
+    await wrapper.findAll('.view-btn')[1].trigger('click')
+    expect(wrapper.find('[aria-label="Next week"]').exists()).toBe(true)
+    await wrapper.find('[aria-label="Next week"]').trigger('click')
+    expect(store.selected).toBe('2026-12-18')
+    await wrapper.findAll('.view-btn')[2].trigger('click')
+    expect(wrapper.find('[aria-label="Next week"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Next month"]').exists()).toBe(false)
+  })
+
+  it('shows the seven days of the week with their events and times', () => {
+    setup(events())
+    store.select('2026-12-14')
+    wrapper = mount(CalendarWeek, { global: { plugins: [pinia] } })
+    const blocks = wrapper.findAll('.day-block')
+    expect(blocks).toHaveLength(7)
+    expect(blocks[0].attributes('aria-label')).toBe('Monday, December 14')
+    expect(blocks[0].find('.when').text()).toBe('18:00 to 19:30, 1 h 30 min')
+    expect(blocks[1].text()).toContain('No events')
+  })
+
+  it('marks today and the selected day in the week, and selects a day on click', async () => {
+    setup(events())
+    wrapper = mount(CalendarWeek, { global: { plugins: [pinia] } })
+    const heads = wrapper.findAll('.day-head')
+    expect(heads[4].attributes('aria-current')).toBe('date')
+    expect(heads[4].attributes('aria-pressed')).toBe('true')
+    await heads[5].trigger('click')
+    expect(store.selected).toBe('2026-12-12')
+  })
+
+  it('lists the events from the selected day on, grouped by day', () => {
+    setup(events())
+    wrapper = mount(CalendarList, { global: { plugins: [pinia] } })
+    const groups = wrapper.findAll('.group')
+    expect(groups.map(g => g.find('.group-head').text())).toEqual(['Friday, December 11', 'Monday, December 14', 'Wednesday, December 30'])
+    expect(groups[2].find('.when').text()).toBe('All day')
+  })
+
+  it('leaves out earlier days and says so when nothing is left', async () => {
+    setup(events())
+    store.select('2027-02-01')
+    wrapper = mount(CalendarList, { global: { plugins: [pinia] } })
+    expect(wrapper.text()).toContain('Nothing planned from this day on.')
+  })
+
+  it('limits the agenda to 40 events and says how many more there are', () => {
+    setup(Array.from({ length: 45 }, (_, i) => ev(`e${i}`, '2026-12-20', `${String(8 + Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`)))
+    wrapper = mount(CalendarList, { global: { plugins: [pinia] } })
+    expect(wrapper.findAll('.item')).toHaveLength(40)
+    expect(wrapper.text()).toContain('and 5 more')
   })
 })

@@ -171,6 +171,54 @@ describe('todos', () => {
     const res = await call('POST', '/todos', {})
     assert.ok(res.status >= 400)
   })
+
+  describe('due dates', () => {
+    test('a todo has no due date unless it is given one', async () => {
+      const res = await call('POST', '/todos', { title: 'Someday' })
+      assert.equal(res.body.due, null)
+    })
+
+    test('stores a due date on create, changes it and clears it', async () => {
+      const { body: todo } = await call('POST', '/todos', { title: 'Pay rent', due: '2026-12-31' })
+      assert.equal(todo.due, '2026-12-31')
+
+      await call('PUT', `/todos/${todo.id}`, { title: 'Pay rent', done: false, due: '2027-01-02' })
+      let stored = (await call('GET', '/todos')).body.find(t => t.id === todo.id)
+      assert.equal(stored.due, '2027-01-02')
+
+      await call('PUT', `/todos/${todo.id}`, { title: 'Pay rent', done: false, due: null })
+      stored = (await call('GET', '/todos')).body.find(t => t.id === todo.id)
+      assert.equal(stored.due, null)
+    })
+
+    test('an empty string means no date', async () => {
+      const res = await call('POST', '/todos', { title: 'x', due: '' })
+      assert.equal(res.body.due, null)
+    })
+
+    test('accepts the 29th of February in a leap year', async () => {
+      assert.equal((await call('POST', '/todos', { title: 'x', due: '2028-02-29' })).status, 200)
+    })
+
+    for (const [name, due] of [
+      ['a date in the wrong format', '31.12.2026'],
+      ['a date with a time', '2026-12-31T10:00:00Z'],
+      ['the 30th of February', '2026-02-30'],
+      ['a month 13', '2026-13-01'],
+      ['a number', 20261231]
+    ]) {
+      test(`rejects ${name}, on create and on update, and keeps the todo as it was`, async () => {
+        const { body: todo } = await call('POST', '/todos', { title: 'Keep', due: '2026-12-01' })
+        assert.equal((await call('POST', '/todos', { title: 'bad', due })).status, 400)
+
+        const put = await call('PUT', `/todos/${todo.id}`, { title: 'Changed', done: false, due })
+        assert.equal(put.status, 400)
+        assert.match(put.body.error, /due/)
+        const stored = (await call('GET', '/todos')).body.find(t => t.id === todo.id)
+        assert.deepEqual([stored.title, stored.due], ['Keep', '2026-12-01'])
+      })
+    }
+  })
 })
 
 describe('snippets', () => {
@@ -526,6 +574,38 @@ describe('events', () => {
       await call('POST', '/events', event({ date: '2026-02-30' }))
       assert.equal((await call('GET', '/events')).body.length, before)
     })
+  })
+
+  describe('end times', () => {
+    test('stores an end time, changes it and clears it', async () => {
+      const { body: created } = await call('POST', '/events', event({ end_time: '10:30' }))
+      assert.equal(created.end_time, '10:30')
+
+      await call('PUT', `/events/${created.id}`, event({ end_time: '11:00' }))
+      assert.equal((await call('GET', '/events')).body.find(e => e.id === created.id).end_time, '11:00')
+
+      await call('PUT', `/events/${created.id}`, event({ end_time: null }))
+      assert.equal((await call('GET', '/events')).body.find(e => e.id === created.id).end_time, null)
+    })
+
+    test('an event without an end time has none', async () => {
+      assert.equal((await call('POST', '/events', event())).body.end_time, null)
+      assert.equal((await call('POST', '/events', event({ end_time: '' }))).body.end_time, null)
+    })
+
+    for (const [name, extra, message] of [
+      ['an end before the start', { end_time: '09:00' }, /after/],
+      ['an end equal to the start', { end_time: '09:30' }, /after/],
+      ['an end without a start', { time: null, end_time: '10:00' }, /needs a time/],
+      ['an end that is not a time', { end_time: '25:00' }, /end_time/],
+      ['an end that is a number', { end_time: 1000 }, /end_time/]
+    ]) {
+      test(`rejects ${name}`, async () => {
+        const res = await call('POST', '/events', event(extra))
+        assert.equal(res.status, 400)
+        assert.match(res.body.error, message)
+      })
+    }
   })
 
   test('accepts the 29th of February in a leap year, also a century leap year', async () => {

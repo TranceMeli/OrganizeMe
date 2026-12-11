@@ -39,11 +39,19 @@ export function checkEvent(body) {
     return { error: 'time must look like 09:30, or be left out' }
   }
 
+  // An end time needs a start time and has to come after it. The event ends on the same day.
+  const endTime = body.end_time === undefined || body.end_time === null || body.end_time === '' ? null : body.end_time
+  if (endTime !== null) {
+    if (typeof endTime !== 'string' || !isRealTime(endTime)) return { error: 'end_time must look like 10:30, or be left out' }
+    if (time === null) return { error: 'end_time needs a time' }
+    if (endTime <= time) return { error: 'end_time must be after time' }
+  }
+
   const note = body.note ?? ''
   if (typeof note !== 'string') return { error: 'note must be text' }
   if (note.length > MAX_NOTE) return { error: `note can have at most ${MAX_NOTE} characters` }
 
-  return { value: { title, date: body.date, time, note } }
+  return { value: { title, date: body.date, time, end_time: endTime, note } }
 }
 
 export const eventsRouter = Router()
@@ -61,10 +69,10 @@ eventsRouter.post('/', (req, res) => {
   if (result.error) return res.status(400).json({ error: result.error })
 
   const id = randomUUID()
-  const { title, date, time, note } = result.value
+  const { title, date, time, end_time, note } = result.value
   db.run(
-    'INSERT INTO events (id, title, date, time, note) VALUES (?, ?, ?, ?, ?)',
-    [id, title, date, time, note],
+    'INSERT INTO events (id, title, date, time, end_time, note) VALUES (?, ?, ?, ?, ?, ?)',
+    [id, title, date, time, end_time, note],
     (err) => {
       if (err) return res.status(500).json(err)
       db.get('SELECT * FROM events WHERE id = ?', [id], (err, row) => {
@@ -79,10 +87,10 @@ eventsRouter.put('/:id', (req, res) => {
   const result = checkEvent(req.body)
   if (result.error) return res.status(400).json({ error: result.error })
 
-  const { title, date, time, note } = result.value
+  const { title, date, time, end_time, note } = result.value
   db.run(
-    'UPDATE events SET title = ?, date = ?, time = ?, note = ? WHERE id = ?',
-    [title, date, time, note, req.params.id],
+    'UPDATE events SET title = ?, date = ?, time = ?, end_time = ?, note = ? WHERE id = ?',
+    [title, date, time, end_time, note, req.params.id],
     (err) => {
       if (err) return res.status(500).json(err)
       res.json({ success: true })

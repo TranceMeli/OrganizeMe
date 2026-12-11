@@ -1,11 +1,17 @@
 <script setup>
 import { computed } from 'vue'
 import { useCalendarStore } from '../stores/calendarStore'
-import { formatDay, formatShortDay } from '@/utils/dates'
+import { formatDay, formatDuration, formatShortDay, formatTimeRange } from '@/utils/dates'
 
 const store = useCalendarStore()
 
 const LIMIT = 8
+// A change the store refuses, such as an end before the start, puts the old value back in the field
+async function change(e, id, changes, previous) {
+  const field = e.target
+  if ((await store.updateEvent(id, changes)) === false) field.value = previous ?? ''
+}
+
 const upcoming = computed(() => store.afterSelectedDay.slice(0, LIMIT))
 const more = computed(() => store.afterSelectedDay.length - upcoming.value.length)
 </script>
@@ -22,9 +28,9 @@ const more = computed(() => store.afterSelectedDay.length - upcoming.value.lengt
             <input
               class="event-time"
               type="time"
-              :aria-label="`Time of ${event.title}, optional`"
+              :aria-label="`Start time of ${event.title}, optional`"
               :value="event.time ?? ''"
-              @change="store.updateEvent(event.id, { time: $event.target.value })"
+              @change="change($event, event.id, { time: $event.target.value }, event.time)"
             />
             <input
               class="event-title"
@@ -39,6 +45,21 @@ const more = computed(() => store.afterSelectedDay.length - upcoming.value.lengt
                 <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3" />
               </svg>
             </button>
+          </div>
+          <div class="end-line">
+            <label class="end-label">
+              <span class="end-text">Ends</span>
+              <input
+                class="event-end"
+                type="time"
+                :aria-label="`End time of ${event.title}, optional`"
+                :disabled="!event.time"
+                :value="event.end_time ?? ''"
+                @change="change($event, event.id, { end_time: $event.target.value }, event.end_time)"
+              />
+            </label>
+            <span v-if="event.end_time" class="event-dur">{{ formatDuration(event.time, event.end_time) }}</span>
+            <span v-if="!event.time" class="event-dur">Set a start time first</span>
           </div>
           <input
             class="event-note"
@@ -58,10 +79,10 @@ const more = computed(() => store.afterSelectedDay.length - upcoming.value.lengt
 
       <ul v-if="upcoming.length" class="events">
         <li v-for="event in upcoming" :key="event.id">
-          <button class="upcoming" :aria-label="`${formatDay(event.date)}${event.time ? ' at ' + event.time : ''}: ${event.title}`"
+          <button class="upcoming" :aria-label="`${formatDay(event.date)}${event.time ? ', ' + formatTimeRange(event.time, event.end_time) : ''}: ${event.title}`"
                   @click="store.select(event.date)">
             <span class="up-date">{{ formatShortDay(event.date) }}</span>
-            <span class="up-time">{{ event.time ?? 'All day' }}</span>
+            <span class="up-time">{{ event.time ? (event.end_time ? `${event.time}–${event.end_time}` : event.time) : 'All day' }}</span>
             <span class="up-title">{{ event.title }}</span>
           </button>
         </li>
@@ -127,6 +148,10 @@ const more = computed(() => store.afterSelectedDay.length - upcoming.value.lengt
 .event input:hover, .event input:focus { border-color: var(--field-border); }
 .event-time { width: 6.5rem; flex: none; color: var(--blue); font-weight: bold; }
 .event-title { flex: 1; font-weight: bold; }
+.end-line { display: flex; align-items: center; gap: 8px; }
+.end-label { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--muted); }
+.event-end { width: 6.5rem; flex: none; }
+.event-dur { font-size: var(--fs-sm); color: var(--muted); }
 .event-note { font-size: var(--fs-sm); color: var(--muted); }
 .event-note::placeholder { color: var(--muted); }
 
@@ -151,7 +176,7 @@ const more = computed(() => store.afterSelectedDay.length - upcoming.value.lengt
 .upcoming {
   width: 100%;
   display: grid;
-  grid-template-columns: 6.5rem 4.5rem 1fr;
+  grid-template-columns: 6.5rem 6rem 1fr;
   gap: 8px;
   align-items: baseline;
   text-align: left;

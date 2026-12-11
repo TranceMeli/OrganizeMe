@@ -108,3 +108,19 @@ export function dueStatus(due, today = todayIso()) {
   if (due < today) return 'overdue'
   return due === today ? 'today' : 'later'
 }
+
+const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+
+/** "1 h", "45 min", "1 h 30 min" for two times on the same day. */
+export function formatDuration(start, end) {
+  const minutes = toMinutes(end) - toMinutes(start)
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return [hours ? `${hours} h` : '', rest ? `${rest} min` : ''].filter(Boolean).join(' ')
+}
+
+/** "09:00 to 10:00, 1 h", "09:00", or "All day". */
+export function formatTimeRange(time, end) {
+  if (!time) return 'All day'
+  return end ? `${time} to ${end}, ${formatDuration(time, end)}` : time
+}

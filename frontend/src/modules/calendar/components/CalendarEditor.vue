@@ -1,6 +1,8 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
 import { useCalendarStore } from '../stores/calendarStore'
+import CalendarWeek from './CalendarWeek.vue'
+import CalendarList from './CalendarList.vue'
 import {
   addDays, daysInMonth, formatDay, monthGrid, monthName, parseIso, todayIso, toIso, weekdayShort, weekdayIndex
 } from '@/utils/dates'
@@ -11,6 +13,9 @@ const gridRef = ref(null)
 
 const title = ref('')
 const time = ref('')
+const endTime = ref('')
+const views = [['month', 'Month'], ['week', 'Week'], ['agenda', 'Agenda']]
+const endProblem = computed(() => endTime.value && (!time.value ? 'Set a start time first' : endTime.value <= time.value ? 'The end must be after the start' : ''))
 const note = ref('')
 const titleInput = ref(null)
 
@@ -57,9 +62,11 @@ function onKeydown(e) {
 
 async function add() {
   if (!title.value.trim()) { titleInput.value?.focus(); return }
-  await store.createEvent({ title: title.value, date: store.selected, time: time.value, note: note.value })
+  if (endProblem.value) return
+  await store.createEvent({ title: title.value, date: store.selected, time: time.value, end_time: endTime.value, note: note.value })
   title.value = ''
   time.value = ''
+  endTime.value = ''
   note.value = ''
   titleInput.value?.focus()
 }
@@ -69,19 +76,26 @@ async function add() {
   <div class="calendar">
 
     <div class="month-bar">
-      <button class="nav-btn" aria-label="Previous month" @click="store.shiftMonth(-1)">
+      <div class="views" role="group" aria-label="View">
+        <button v-for="[id, name] in views" :key="id" class="view-btn" :aria-pressed="store.view === id" @click="store.setView(id)">{{ name }}</button>
+      </div>
+      <span class="bar-gap"></span>
+      <button v-if="store.view !== 'agenda'" class="nav-btn" :aria-label="store.view === 'week' ? 'Previous week' : 'Previous month'" @click="store.page(-1)">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
       </button>
-      <button class="nav-btn today-btn" :disabled="store.selected === today && store.visible.month === parseIso(today).month"
+      <button class="nav-btn today-btn" :disabled="store.selected === today"
               @click="store.goToToday()">Today</button>
-      <button class="nav-btn" aria-label="Next month" @click="store.shiftMonth(1)">
+      <button v-if="store.view !== 'agenda'" class="nav-btn" :aria-label="store.view === 'week' ? 'Next week' : 'Next month'" @click="store.page(1)">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
       </button>
     </div>
 
-    <div ref="gridRef" class="grid" role="grid" :aria-label="heading" @keydown="onKeydown">
+    <CalendarWeek v-if="store.view === 'week'" />
+    <CalendarList v-else-if="store.view === 'agenda'" />
+
+    <div v-else ref="gridRef" class="grid" role="grid" :aria-label="heading" @keydown="onKeydown">
       <div class="row head" role="row">
         <span v-for="(name, i) in weekdayShort" :key="name" class="weekday" role="columnheader"
               :aria-label="['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]">{{ name }}</span>
@@ -113,8 +127,10 @@ async function add() {
       <div class="add-row">
         <input ref="titleInput" v-model="title" class="cal-title" aria-label="Event title" placeholder="New event…"
                maxlength="200" />
-        <input v-model="time" class="cal-time" type="time" aria-label="Time, optional" />
+        <input v-model="time" class="cal-time" type="time" aria-label="Start time, optional" />
+        <input v-model="endTime" class="cal-time cal-end" type="time" aria-label="End time, optional" :aria-invalid="!!endProblem" aria-describedby="end-problem" />
       </div>
+      <p id="end-problem" class="problem" :hidden="!endProblem" role="status">{{ endProblem }}</p>
       <div class="add-row">
         <input v-model="note" class="cal-note" aria-label="Note, optional" placeholder="Note (optional)"
                maxlength="5000" />
@@ -135,9 +151,30 @@ async function add() {
 
 .month-bar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
   gap: 6px;
 }
+
+.bar-gap { flex: 1; }
+
+.views { display: inline-flex; border: 1px solid var(--field-border); border-radius: var(--radius-btn); overflow: hidden; }
+
+.view-btn {
+  min-height: 2.25rem;
+  padding: 0 12px;
+  background: var(--white);
+  color: var(--text);
+  border: none;
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.view-btn + .view-btn { border-left: 1px solid var(--field-border); }
+.view-btn[aria-pressed="true"] { background: var(--blue); color: var(--on-accent); }
+.view-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+
+.problem { margin: 0; font-size: var(--fs-sm); color: var(--danger); }
 
 .nav-btn {
   display: inline-flex;
@@ -249,7 +286,7 @@ async function add() {
 
 .add input::placeholder { color: var(--muted); }
 .cal-title, .cal-note { flex: 1; }
-.cal-time { width: 7.5rem; }
+.cal-time { width: 6.75rem; }
 
 .add-btn {
   padding: 8px 18px;

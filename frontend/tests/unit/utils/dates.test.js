@@ -145,3 +145,16 @@ describe('due days', () => {
     expect(formatMonthDay('2026-12-09')).toBe('Dec 9')
   })
 })
+
+describe('durations', () => {
+  it('writes the length between two times', async () => {
+    const { formatDuration, formatTimeRange } = await import('@/utils/dates')
+    expect(formatDuration('09:00', '10:00')).toBe('1 h')
+    expect(formatDuration('09:00', '09:45')).toBe('45 min')
+    expect(formatDuration('09:15', '10:45')).toBe('1 h 30 min')
+    expect(formatDuration('00:00', '23:59')).toBe('23 h 59 min')
+    expect(formatTimeRange('09:00', '10:00')).toBe('09:00 to 10:00, 1 h')
+    expect(formatTimeRange('09:00', null)).toBe('09:00')
+    expect(formatTimeRange(null, null)).toBe('All day')
+  })
+})

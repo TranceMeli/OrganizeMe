@@ -107,7 +107,7 @@ describe('calendarStore', () => {
       service.createEvent.mockImplementation(async (body) => ({ id: 'new', ...body }))
       await store.createEvent({ title: '  Dentist ', time: '09:00' })
 
-      expect(service.createEvent).toHaveBeenCalledWith({ title: 'Dentist', date: '2026-12-11', time: '09:00', note: '' })
+      expect(service.createEvent).toHaveBeenCalledWith({ title: 'Dentist', date: '2026-12-11', time: '09:00', end_time: null, note: '' })
       expect(store.events.map(e => e.id)).toEqual(['new', 'late'])
     })
 
@@ -137,7 +137,7 @@ describe('calendarStore', () => {
       const promise = store.updateEvent('a', { title: 'Doctor' })
       expect(store.events[0].title).toBe('Doctor')
       await promise
-      expect(service.updateEvent).toHaveBeenCalledWith({ id: 'a', title: 'Doctor', date: '2026-12-11', time: '09:00', note: '' })
+      expect(service.updateEvent).toHaveBeenCalledWith({ id: 'a', title: 'Doctor', date: '2026-12-11', time: '09:00', end_time: null, note: '' })
     })
 
     it('moves an event to its new place when the time changes', async () => {
@@ -190,6 +190,86 @@ describe('calendarStore', () => {
       service.deleteEvent.mockRejectedValue(new Error('down'))
       await expect(store.deleteEvent('a')).rejects.toThrow()
       expect(store.events).toHaveLength(2)
+    })
+  })
+
+  describe('end times', () => {
+    beforeEach(() => { store.events = [{ ...ev('a', '2026-12-11', '09:00', 'Dentist'), end_time: '10:00' }] })
+
+    it('saves an end time with a new event, and only together with a start time', async () => {
+      service.createEvent.mockImplementation(async (body) => ({ id: 'n', ...body }))
+      await store.createEvent({ title: 'Meeting', time: '14:00', end_time: '15:30' })
+      expect(service.createEvent).toHaveBeenLastCalledWith(expect.objectContaining({ time: '14:00', end_time: '15:30' }))
+      await store.createEvent({ title: 'Holiday', end_time: '15:30' })
+      expect(service.createEvent).toHaveBeenLastCalledWith(expect.objectContaining({ time: null, end_time: null }))
+    })
+
+    it('changes and clears the end time', async () => {
+      await store.updateEvent('a', { end_time: '11:00' })
+      expect(service.updateEvent).toHaveBeenLastCalledWith(expect.objectContaining({ end_time: '11:00' }))
+      await store.updateEvent('a', { end_time: '' })
+      expect(store.events[0].end_time).toBeNull()
+    })
+
+    it('refuses an end that is not after the start, and changes nothing', async () => {
+      expect(await store.updateEvent('a', { end_time: '09:00' })).toBe(false)
+      expect(await store.updateEvent('a', { end_time: '08:00' })).toBe(false)
+      expect(await store.updateEvent('a', { time: '10:30' })).toBe(false)
+      expect(store.events[0]).toMatchObject({ time: '09:00', end_time: '10:00' })
+      expect(service.updateEvent).not.toHaveBeenCalled()
+    })
+
+    it('drops the end time when the start time is cleared', async () => {
+      await store.updateEvent('a', { time: '' })
+      expect(store.events[0]).toMatchObject({ time: null, end_time: null })
+    })
+  })
+
+  describe('views', () => {
+    beforeEach(() => localStorage.clear())
+
+    it('starts in the month view and remembers the choice', () => {
+      expect(store.view).toBe('month')
+      store.setView('week')
+      expect(store.view).toBe('week')
+      expect(localStorage.getItem('organizeme-calendar-view')).toBe('week')
+
+      setActivePinia(createPinia())
+      expect(useCalendarStore().view).toBe('week')
+    })
+
+    it('ignores a view that does not exist, also a saved one', () => {
+      store.setView('year')
+      expect(store.view).toBe('month')
+      localStorage.setItem('organizeme-calendar-view', 'nonsense')
+      setActivePinia(createPinia())
+      expect(useCalendarStore().view).toBe('month')
+    })
+
+    it('lists the week of the selected day from Monday to Sunday, also over a month end', () => {
+      expect(store.weekDays).toEqual(['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'])
+      store.select('2026-12-31')
+      expect(store.weekDays[0]).toBe('2026-12-28')
+      expect(store.weekDays[6]).toBe('2027-01-03')
+    })
+
+    it('pages by week in the week view and by month in the others', () => {
+      store.setView('week')
+      store.page(1)
+      expect(store.selected).toBe('2026-12-18')
+      store.page(-2)
+      expect(store.selected).toBe('2026-12-04')
+      store.setView('month')
+      store.page(1)
+      expect(store.visible).toEqual({ year: 2027, month: 1 })
+    })
+
+    it('moves the visible month along when a week crosses into another month', () => {
+      store.setView('week')
+      store.select('2026-12-28')
+      store.page(1)
+      expect(store.selected).toBe('2027-01-04')
+      expect(store.visible).toEqual({ year: 2027, month: 1 })
     })
   })
 })

@@ -88,6 +88,25 @@ test.describe('automatic accessibility scan (axe, WCAG 2.2 AA)', () => {
     })
   }
 
+  for (const [viewName, night] of [['Week', false], ['Week', true], ['Agenda', false], ['Agenda', true]]) {
+    test(`the calendar in the ${viewName} view in ${night ? 'night' : 'day'} mode has no violations`, async ({ page }) => {
+      await setTools(['notebook', 'drawing', 'todo', 'code', 'calendar'])
+      const day = new Date()
+      const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+      await api.create('events', { title: 'Workshop', date: iso, time: '09:00', end_time: '10:30', note: '' })
+      await api.create('events', { title: 'Birthday', date: iso, note: '' })
+      await page.reload()
+      await page.waitForSelector('.pg-body')
+      if (night) await page.getByLabel('Night mode').check()
+      await goTo(page, 'Calendar')
+      await page.getByRole('group', { name: 'View' }).getByRole('button', { name: viewName }).click()
+      await expect(page.locator(viewName === 'Week' ? '.week' : '.list-view')).toBeVisible()
+
+      const { violations } = await scan(page)
+      expect(violations, describeViolations(violations)).toEqual([])
+    })
+  }
+
   test('the open confirmation dialog has no violations', async ({ page }) => {
     await page.locator('.page-actions button[aria-label="Delete"]').click()
     const { violations } = await scan(page)

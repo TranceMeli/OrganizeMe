@@ -17,7 +17,7 @@ const channel = process.env.PW_CHANNEL || undefined
 export default defineConfig({
   testDir: 'tests/production',
   workers: 1,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report-production' }]],
+  reporter: [['list'], ...(process.env.CI ? [['github']] : []), ['html', { open: 'never', outputFolder: 'playwright-report-production' }]],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     viewport: { width: 1400, height: 820 },

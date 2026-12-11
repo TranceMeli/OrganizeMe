@@ -19,7 +19,8 @@ export default defineConfig({
   // All tests share one backend and one database, so they run one after another
   workers: 1,
   fullyParallel: false,
-  reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  // On GitHub Actions the failed tests also show up as annotations on the run
+  reporter: [['list'], ...(process.env.CI ? [['github']] : []), ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     viewport: { width: 1400, height: 820 },

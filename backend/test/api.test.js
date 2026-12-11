@@ -618,3 +618,120 @@ describe('events', () => {
     assert.equal(res.status, 200)
   })
 })
+
+describe('links', () => {
+  const link = (extra = {}) => ({ title: 'Docs', url: 'https://example.org/docs', note: 'Read this', collection: 'Work', ...extra })
+
+  test('creates a link with a generated id', async () => {
+    const res = await call('POST', '/links', link())
+    assert.equal(res.status, 200)
+    assert.match(res.body.id, UUID)
+    assert.deepEqual([res.body.title, res.body.url, res.body.note, res.body.collection], ['Docs', 'https://example.org/docs', 'Read this', 'Work'])
+    assert.ok(res.body.created_at)
+  })
+
+  test('a link without a title is shown under its host, and note and collection default to empty', async () => {
+    const res = await call('POST', '/links', { url: 'https://www.example.org/a/b?x=1#top' })
+    assert.equal(res.body.title, 'www.example.org')
+    assert.equal(res.body.note, '')
+    assert.equal(res.body.collection, '')
+    assert.equal(res.body.url, 'https://www.example.org/a/b?x=1#top')
+  })
+
+  test('trims the address, the title and the collection, and writes the address the way the parser does', async () => {
+    const res = await call('POST', '/links', { url: '  HTTPS://Example.ORG  ', title: '  T  ', collection: '  Work  ' })
+    assert.equal(res.body.url, 'https://example.org/')
+    assert.equal(res.body.title, 'T')
+    assert.equal(res.body.collection, 'Work')
+  })
+
+  test('accepts http and https, ports, paths and non-ASCII host names', async () => {
+    for (const url of ['http://localhost:8080/x', 'https://example.org:8443', 'http://192.168.0.1/', 'https://bücher.example/']) {
+      assert.equal((await call('POST', '/links', { url })).status, 200, url)
+    }
+  })
+
+  test('lists the newest link first', async () => {
+    const ids = []
+    for (let i = 0; i < 4; i++) ids.push((await call('POST', '/links', link({ title: `L${i}` }))).body.id)
+    const mine = (await call('GET', '/links')).body.map(l => l.id).filter(id => ids.includes(id))
+    assert.deepEqual(mine, [...ids].reverse())
+  })
+
+  test('updates every field', async () => {
+    const { body: created } = await call('POST', '/links', link())
+    await call('PUT', `/links/${created.id}`, { title: 'New', url: 'http://example.com/', note: '', collection: 'Home' })
+    const saved = (await call('GET', '/links')).body.find(l => l.id === created.id)
+    assert.deepEqual([saved.title, saved.url, saved.note, saved.collection], ['New', 'http://example.com/', '', 'Home'])
+  })
+
+  test('deletes a link, and deleting it again is harmless', async () => {
+    const { body: created } = await call('POST', '/links', link())
+    assert.equal((await call('DELETE', `/links/${created.id}`)).status, 200)
+    assert.ok(!(await call('GET', '/links')).body.some(l => l.id === created.id))
+    assert.equal((await call('DELETE', `/links/${created.id}`)).status, 200)
+  })
+
+  test('stores quotes in a title safely', async () => {
+    const title = `Robert'); DROP TABLE links;--`
+    assert.equal((await call('POST', '/links', link({ title }))).body.title, title)
+    assert.equal((await call('GET', '/links')).status, 200)
+  })
+
+  describe('only http and https addresses are accepted', () => {
+    for (const url of [
+      'javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', 'javascript://example.org/%0Aalert(1)',
+      'data:text/html,<script>alert(1)</script>', 'vbscript:msgbox(1)', 'file:///etc/passwd', 'ftp://example.org/file',
+      'blob:https://example.org/uuid', 'about:blank', 'mailto:me@example.org', 'tel:+4312345', 'chrome://settings'
+    ]) {
+      test(`rejects ${url}`, async () => {
+        const res = await call('POST', '/links', link({ url }))
+        assert.equal(res.status, 400)
+        assert.match(res.body.error, /url/)
+      })
+    }
+
+    test('a refused address is not stored, also on update, and the link stays as it was', async () => {
+      const { body: created } = await call('POST', '/links', link())
+      const before = (await call('GET', '/links')).body.length
+      assert.equal((await call('POST', '/links', link({ url: 'javascript:alert(1)' }))).status, 400)
+      assert.equal((await call('GET', '/links')).body.length, before)
+
+      const put = await call('PUT', `/links/${created.id}`, link({ url: 'javascript:alert(1)' }))
+      assert.equal(put.status, 400)
+      assert.equal((await call('GET', '/links')).body.find(l => l.id === created.id).url, 'https://example.org/docs')
+    })
+  })
+
+  describe('rejects links that are not valid', () => {
+    const cases = [
+      ['no address', { url: undefined }, /url/],
+      ['an empty address', { url: '' }, /url/],
+      ['an address of only spaces', { url: '   ' }, /url/],
+      ['an address that is not text', { url: 5 }, /url/],
+      ['an address without a scheme', { url: 'example.org' }, /url/],
+      ['an address with a space', { url: 'https://exa mple.org' }, /spaces/],
+      ['an address with a user name and password', { url: 'https://user:secret@example.org' }, /user name/],
+      ['an address with only a user name', { url: 'https://admin@example.org' }, /user name/],
+      ['an address without a host', { url: 'https://' }, /url/],
+      ['an address over 2000 characters', { url: 'https://example.org/' + 'a'.repeat(2000) }, /2000/],
+      ['a title that is not text', { title: 5 }, /title/],
+      ['a title over 200 characters', { title: 'x'.repeat(201) }, /title/],
+      ['a note that is not text', { note: 5 }, /note/],
+      ['a note over 5000 characters', { note: 'x'.repeat(5001) }, /note/],
+      ['a collection that is not text', { collection: 5 }, /collection/],
+      ['a collection over 60 characters', { collection: 'x'.repeat(61) }, /collection/]
+    ]
+    for (const [name, extra, message] of cases) {
+      test(`${name}`, async () => {
+        const res = await call('POST', '/links', { ...link(), ...extra })
+        assert.equal(res.status, 400)
+        assert.match(res.body.error, message)
+      })
+    }
+
+    test('a body that is not an object', async () => {
+      assert.equal((await call('POST', '/links', [])).status, 400)
+    })
+  })
+})

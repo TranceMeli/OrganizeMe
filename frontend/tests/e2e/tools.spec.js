@@ -244,7 +244,7 @@ test.describe('choosing tools in the app', () => {
     await expect(dialog(page).getByRole('button', { name: /Developer/ })).toHaveAttribute('aria-pressed', 'true')
 
     await dialog(page).getByRole('button', { name: /Everything/ }).click()
-    expect(await tabNames(page)).toEqual(['Notebook', 'Drawing', 'Todos', 'Code', 'Calendar'])
+    expect(await tabNames(page)).toEqual(['Notebook', 'Drawing', 'Todos', 'Code', 'Calendar', 'Links'])
   })
 
   test('a tool switched on later loads its data', async ({ page }) => {

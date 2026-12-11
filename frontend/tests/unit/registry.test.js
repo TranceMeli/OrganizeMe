@@ -14,7 +14,7 @@ const night = { ...day, ...readTokens(appCss, '.layout.dark') }
 
 describe('registry', () => {
   it('lists the tools in their default order', () => {
-    expect(tools.map(t => t.id)).toEqual(['notebook', 'drawing', 'todo', 'code', 'calendar'])
+    expect(tools.map(t => t.id)).toEqual(['notebook', 'drawing', 'todo', 'code', 'calendar', 'links'])
   })
 
   it('finds a tool by its id', () => {

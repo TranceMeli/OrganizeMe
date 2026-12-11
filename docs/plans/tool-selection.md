@@ -237,12 +237,14 @@ Notes from the work:
 
 ## Phase 6b: Links
 
-- [ ] **Backend:** table `links` with `id`, `title`, `url`, `note`, `collection`, `created_at`. Routes `/links` with validation. **Only `http` and `https` addresses are accepted**, so a saved `javascript:` link can never run.
-- [ ] **Frontend:** service, store, manifest (icon, `Alt+6`, colour tokens, headings, empty state).
-- [ ] **Left page:** a form for address, title, note and collection, with the check that the address is valid shown before saving.
-- [ ] **Right page, "Collections":** collections as groups, links as rows that open in a new tab with `rel="noopener noreferrer"`.
-- [ ] **No outside requests:** the app does not load page titles or icons. The existing "only talks to its own server" test keeps proving it.
-- [ ] **Tests:** backend validation including the `javascript:` case, unit, component, E2E `links.spec.js`, axe scan, screenshots.
+- [x] **Backend:** table `links` with `id`, `title`, `url`, `note`, `collection`, `created_at`. Routes `/links` with validation. **Only `http` and `https` addresses are accepted**, so a saved `javascript:` link can never run.
+- [x] **Frontend:** service, store, manifest (icon, `Alt+6`, colour tokens, headings, empty state).
+- [x] **Left page:** a form for address, title, note and collection, with the check that the address is valid shown before saving.
+- [x] **Right page, "Collections":** collections as groups, links as rows that open in a new tab with `rel="noopener noreferrer"`.
+- [x] **No outside requests:** the app does not load page titles or icons. The existing "only talks to its own server" test keeps proving it.
+- [x] **Tests:** backend validation including the `javascript:` case, unit, component, E2E `links.spec.js`, axe scan, screenshots.
+
+**Result (done):** table `links` and `/links` with validation (`javascript:`, `data:`, `file:` and other schemes, passwords in the address and spaces are refused; 162 backend tests). The frontend checks the same rules while typing (`utils/url.js`) and only turns a checked address into a link, so even a bad row in the database is shown as plain text. `modules/links/` has the store, `LinksEditor.vue` (form with a live address check) and `LinksList.vue` (collections, `target="_blank"` with `rel="noopener noreferrer"`). It starts hidden, has `Alt+6`, a green accent for day and night, search with a marked result, and no quick add (the address is the main field, which the quick-add dialog does not model). With six tools the book shows seven tabs without "+N more". Unit tests 697, Chromium suite 281.
 
 **Done when:** a link opens safely and the privacy test still passes.
 

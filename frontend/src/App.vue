@@ -418,11 +418,13 @@ onBeforeUnmount(() => {
   --tool-todo:     #8F5F0E;
   --tool-code:     #4F6D7A;
   --tool-calendar: #7A4A62;
+  --tool-links:    #3F6B5A;
   --tool-notebook-hover: #744A22;
   --tool-drawing-hover:  #94392A;
   --tool-todo-hover:     #75500B;
   --tool-code-hover:     #405A66;
   --tool-calendar-hover: #633B4F;
+  --tool-links-hover:    #2F5D4C;
   --on-accent: #FFFBF2;
 
   /* Type scale in rem so browser zoom and font settings are respected */
@@ -477,11 +479,13 @@ onBeforeUnmount(() => {
   --tool-todo:     #C9A871;
   --tool-code:     #92A4AD;
   --tool-calendar: #C79BB3;
+  --tool-links:    #8FC3AE;
   --tool-notebook-hover: #C7AD93;
   --tool-drawing-hover:  #DBA79B;
   --tool-todo-hover:     #D6BC8E;
   --tool-code-hover:     #A9B8BF;
   --tool-calendar-hover: #D6B1C6;
+  --tool-links-hover:    #A5D1BF;
   --on-accent: #1C150F;
 }
 

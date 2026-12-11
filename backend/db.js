@@ -104,6 +104,17 @@ export async function initDb() {
     )
   `)
 
+  await run(`
+    CREATE TABLE IF NOT EXISTS links (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      url TEXT NOT NULL,
+      note TEXT NOT NULL DEFAULT '',
+      collection TEXT NOT NULL DEFAULT '',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `)
+
   // Databases from before end times have no end_time column. "HH:MM" or NULL.
   await run(`ALTER TABLE events ADD COLUMN end_time TEXT`).catch(() => {})
 

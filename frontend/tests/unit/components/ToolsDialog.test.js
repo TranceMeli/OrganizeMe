@@ -12,8 +12,10 @@ import { useSettingsStore } from '@/stores/settingsStore'
 let wrapper
 let store
 
-const ALL = ['notebook', 'drawing', 'todo', 'code', 'calendar']
-const FOUR = ALL.slice(0, 4) // the calendar stays hidden
+import { tools } from '@/modules/registry'
+
+const ALL = tools.map(tool => tool.id)
+const FOUR = ALL.slice(0, 4) // the newer tools stay hidden
 
 async function open(tools = {}) {
   setActivePinia(createPinia())
@@ -46,8 +48,8 @@ describe('ToolsDialog', () => {
   it('lists the tools in the book in the saved order, and the others below', async () => {
     await open({ order: ['code', 'notebook', 'drawing', 'todo'], enabled: ['code', 'todo'] })
     expect(names('[aria-label="Tools in your book"]')).toEqual(['code', 'todo'])
-    // A tool the saved order does not know yet, here the calendar, joins the hidden ones
-    expect(names('[aria-label="Tools not in your book"]')).toEqual(['notebook', 'drawing', 'calendar'])
+    // A tool the saved order does not know yet joins the hidden ones
+    expect(names('[aria-label="Tools not in your book"]')).toEqual(['notebook', 'drawing', 'calendar', 'links'])
   })
 
   it('has no "not in your book" list while every tool is shown', async () => {

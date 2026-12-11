@@ -18,7 +18,8 @@ for (const path of [
   '@/modules/code/components/CodeEditor.vue', '@/modules/code/components/CodePreview.vue'
 ]) {
   const name = path.split('/').pop().replace('.vue', '')
-  vi.doMock(path, () => ({ default: stub.make(name) }))
+  // __esModule tells defineAsyncComponent to unwrap `default`; without it Vue inspects the module itself
+  vi.doMock(path, () => ({ __esModule: true, default: stub.make(name) }))
 }
 
 vi.mock('@/modules/entries/services/entryService', () => ({ getEntries: vi.fn(), createEntry: vi.fn(), updateEntry: vi.fn(), deleteEntry: vi.fn() }))
@@ -117,6 +118,8 @@ describe('tabs', () => {
   it('switches the tool, its pages and its accent when a tab is clicked', async () => {
     const wrapper = await mountApp()
     await wrapper.findAll('.tab')[2].trigger('click')
+    // The pages of a tool are loaded the first time it opens
+    await flushPromises()
 
     expect(wrapper.find('.book').attributes('data-tool')).toBe('todo')
     expect(wrapper.findAll('.pg-head h2').map(h => h.text())).toEqual(['To do', 'Progress'])
@@ -243,6 +246,7 @@ describe('empty states', () => {
     todos.getTodos.mockResolvedValue([])
     const wrapper = await mountApp()
     await wrapper.findAll('.tab')[2].trigger('click')
+    await flushPromises()
 
     expect(wrapper.find('.empty-state').exists()).toBe(false)
     expect(wrapper.find('.stub-TodoEditor').exists()).toBe(true)
@@ -415,7 +419,8 @@ describe('narrow screens', () => {
   it('has no resize handle, because the book fills the screen', async () => {
     const wrapper = await mountApp()
     expect(wrapper.find('.grip').exists()).toBe(false)
-    expect(wrapper.find('.book').attributes('style')).toBeUndefined()
+    // Only the tool colour is set inline; the size is left to the screen
+    expect(wrapper.find('.book').attributes('style')).not.toMatch(/width|height/)
   })
 
   it('has no tooltips, because the tabs carry labels', async () => {

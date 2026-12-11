@@ -3,7 +3,8 @@
    variables and a few targeted overrides, so colours and sizes stay defined in one place. */
 
 .book {
-  /* The accent follows the active tool */
+  /* The accent follows the active tool. App.vue sets --tool and --tool-strong inline;
+     these are the values before it does. */
   --tool: var(--tool-notebook);
   --tool-strong: var(--tool-notebook-hover);
   --blue: var(--tool);
@@ -18,9 +19,6 @@
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.22);
 }
 
-.book[data-tool='drawing'] { --tool: var(--tool-drawing); --tool-strong: var(--tool-drawing-hover); }
-.book[data-tool='todo']    { --tool: var(--tool-todo);    --tool-strong: var(--tool-todo-hover); }
-.book[data-tool='code']    { --tool: var(--tool-code);    --tool-strong: var(--tool-code-hover); }
 
 /* Every control shows where the keyboard focus is */
 .layout :focus-visible {

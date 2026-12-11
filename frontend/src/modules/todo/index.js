@@ -1,0 +1,20 @@
+import { lazyPage } from '../lazyPage'
+import { useTodoStore } from './stores/todoStore'
+
+export default {
+  id: 'todo',
+  label: 'Todos',
+  short: 'To do',
+  shortcut: 3,
+  icon: 'M5 7l2 2 3-3M5 15l2 2 3-3M13 8h6M13 16h6',
+  left: lazyPage(() => import('./components/TodoEditor.vue')),
+  right: lazyPage(() => import('./components/TodoPreview.vue'), { quiet: true }),
+  useStore: useTodoStore,
+  load: (store) => store.fetchTodos(),
+  count: (store) => store.todos.length,
+  // The todo editor already invites input, so "new" moves the cursor into its field
+  create: () => document.querySelector('.new-input')?.focus(),
+  headings: (store) => ({ left: 'To do', right: 'Progress', count: `${store.openTodos.length} open` }),
+  // No empty state: the editor with its input field is the invitation
+  empty: null
+}

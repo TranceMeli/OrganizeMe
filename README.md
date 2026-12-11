@@ -157,7 +157,8 @@ OrganizeMe/
         ├── App.vue         Book layout, tabs, shortcuts, design tokens
         ├── components/     Shared UI: dialog, save status, item list, empty state
         ├── composables/    Save status and dialog state
-        ├── modules/        One folder per tool: components, services, stores
+        ├── modules/        One folder per tool: components, services, stores, manifest
+        │   └── registry.js The list of tools; App.vue only works through it
         ├── styles/         book.css – cover, pages, tabs
         └── utils/          API client, debounce, date formatting
 ```

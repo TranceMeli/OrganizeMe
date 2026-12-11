@@ -35,6 +35,20 @@ The end-to-end tests use their own database. When you try the app by hand, use a
 - Comment the reason, not the action. Explain constraints, workarounds, and non-obvious decisions, and delete commented-out code. Use `TODO(#issue):` with an issue number for open tasks.
 - The user interface is in English.
 
+## Adding a tool
+
+Every tool describes itself in a manifest, and `App.vue` only works through the registry in `frontend/src/modules/registry.js`. A tool is complete when it has all of these:
+
+1. A folder under `frontend/src/modules/<tool>/` with `components/`, `services/`, `stores/`, and an `index.js` manifest. Copy the manifest of an existing tool: `id`, `label`, `short`, `shortcut`, `icon`, the two lazily loaded pages, `useStore`, `load`, `count`, `create`, `headings`, and `empty`.
+2. An entry in `registry.js`.
+3. Four colour tokens in `App.vue`: `--tool-<id>` and `--tool-<id>-hover`, for day and for night. The contrast tests pick the tool up from the registry on their own.
+4. A shortcut digit that no other tool uses.
+5. An empty state, deletion through the confirmation dialog, and saves through the save indicator.
+6. Unit tests for the store and the components, an end-to-end spec, and an axe scan.
+7. A row in the README and in `tests.md`, and screenshots.
+
+`tests/unit/registry.test.js` checks the contract and fails with a message that names the missing piece.
+
 ## Submitting
 
 1. Fork the repository and create a branch.

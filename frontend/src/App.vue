@@ -1,68 +1,29 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useEntryStore } from './modules/entries/stores/entryStore'
-import { useDrawingStore } from './modules/drawing/stores/drawingStore'
-import { useTodoStore } from './modules/todo/stores/todoStore'
-import { useCodeStore } from './modules/code/stores/codeStore'
-import EntryEditor from './modules/entries/components/EntryEditor.vue'
-import EntryPreview from './modules/entries/components/EntryPreview.vue'
-import DrawingCanvas from './modules/drawing/components/DrawingCanvas.vue'
-import DrawingPreview from './modules/drawing/components/DrawingPreview.vue'
-import TodoEditor from './modules/todo/components/TodoEditor.vue'
-import TodoPreview from './modules/todo/components/TodoPreview.vue'
-import CodeEditor from './modules/code/components/CodeEditor.vue'
-import CodePreview from './modules/code/components/CodePreview.vue'
+import { tools } from './modules/registry'
 import DialogHost from './components/DialogHost.vue'
 import SaveStatus from './components/SaveStatus.vue'
 import EmptyState from './components/EmptyState.vue'
 import PageSkeleton from './components/PageSkeleton.vue'
 import { dialog } from './composables/useDialog'
 
-const entryStore = useEntryStore()
-const drawingStore = useDrawingStore()
-const todoStore = useTodoStore()
-const codeStore = useCodeStore()
+// Stores belong to the app instance, so they are created here from the registry
+const modules = tools.map(tool => ({ ...tool, store: tool.useStore() }))
 
 const STORAGE_KEY = 'organizeme-ui'
 const MIN_W = 760
 const MIN_H = 480
 const NARROW_QUERY = '(max-width: 899px)'
-
-// One entry per tool. `top` staggers the tabs along the page edge; `empty` is shown instead of
-// the editor while the tool has no items (todos have none: their editor already invites input).
-const modules = [
-  {
-    id: 'notebook', label: 'Notebook', short: 'Write', top: 46, left: EntryEditor, right: EntryPreview,
-    store: entryStore, count: () => entryStore.entries.length, create: () => entryStore.createEntry(),
-    icon: 'M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16M13 8h3M13 12h3',
-    empty: { title: 'Your first page is waiting', text: 'Write a note. It is saved as you type.', action: 'New entry' }
-  },
-  {
-    id: 'drawing', label: 'Drawing', short: 'Draw', top: 112, left: DrawingCanvas, right: DrawingPreview,
-    store: drawingStore, count: () => drawingStore.drawings.length, create: () => drawingStore.createDrawing(),
-    icon: 'M4 20l4-1 11-11-3-3L5 16zM14 7l3 3',
-    empty: { title: 'Start your first sketch', text: 'Pick a pen and draw. Your sketches collect here.', action: 'New drawing' }
-  },
-  {
-    id: 'todo', label: 'Todos', short: 'To do', top: 178, left: TodoEditor, right: TodoPreview,
-    store: todoStore, count: () => todoStore.todos.length, create: () => document.querySelector('.new-input')?.focus(),
-    icon: 'M5 7l2 2 3-3M5 15l2 2 3-3M13 8h6M13 16h6',
-    empty: null
-  },
-  {
-    id: 'code', label: 'Code', short: 'Code', top: 244, left: CodeEditor, right: CodePreview,
-    store: codeStore, count: () => codeStore.snippets.length, create: () => codeStore.createSnippet(),
-    icon: 'M8 8l-4 4 4 4M16 8l4 4-4 4M13 6l-2 12',
-    empty: { title: 'Save your first snippet', text: 'Keep code you reuse, with highlighting.', action: 'New snippet' }
-  }
-]
+// The tabs sit on the page edge, one below the other
+const TAB_TOP = 46
+const TAB_STEP = 66
 
 function loadUi() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {} } catch { return {} }
 }
 
 const saved = loadUi()
-const activeModule = ref(modules.some(m => m.id === saved.tool) ? saved.tool : 'notebook')
+const activeModule = ref(modules.some(m => m.id === saved.tool) ? saved.tool : modules[0].id)
 const darkMode = ref(!!saved.dark)
 const easyRead = ref(!!saved.easyRead)
 const bookW = ref(saved.w || 0)
@@ -82,20 +43,25 @@ function saveUi() {
 }
 
 const current = computed(() => modules.find(m => m.id === activeModule.value))
-const showEmpty = computed(() =>
-  current.value.store.loaded && current.value.empty && current.value.count() === 0
-)
+// `empty` is shown instead of the editor while the tool has no items
+const showEmpty = computed(() => {
+  const tool = current.value
+  return tool.store.loaded && tool.empty && tool.count(tool.store) === 0
+})
 
 const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
+const headings = computed(() => current.value.headings(current.value.store))
 
-const headings = computed(() => ({
-  notebook: { left: 'Today',     right: 'Entries',  count: plural(entryStore.entries.length, 'entry', 'entries') },
-  drawing:  { left: 'Sketchpad', right: 'Gallery',  count: plural(drawingStore.drawings.length, 'drawing', 'drawings') },
-  todo:     { left: 'To do',     right: 'Progress', count: `${todoStore.openTodos.length} open` },
-  code:     { left: 'Snippet',   right: 'Snippets', count: `${codeStore.snippets.length} saved` }
-}[activeModule.value]))
+// The book takes the colour of the active tool. Which tools exist is the registry's business,
+// so the colour comes from tokens named after the tool id instead of from a rule per tool.
+const bookStyle = computed(() => ({
+  '--tool': `var(--tool-${activeModule.value})`,
+  '--tool-strong': `var(--tool-${activeModule.value}-hover)`,
+  ...(narrow.value ? {} : { width: bookW.value + 'px', height: bookH.value + 'px' })
+}))
+
+const tabTop = (index) => TAB_TOP + index * TAB_STEP
 
 function fitToStage() {
   const el = stageRef.value
@@ -127,30 +93,26 @@ function gripUp() {
 async function load() {
   loadError.value = false
   try {
-    await Promise.all([
-      entryStore.fetchEntries(),
-      drawingStore.fetchDrawings(),
-      todoStore.fetchTodos(),
-      codeStore.fetchSnippets()
-    ])
+    await Promise.all(modules.map(tool => tool.load(tool.store)))
   } catch (err) {
     loadError.value = true
     console.error(err)
   }
 }
 
-// Alt+1..4 switch tools, Alt+N creates an item. Ctrl+digit and Ctrl+N are taken by the browser.
+// Alt plus the shortcut digit of a tool switches to it, Alt+N creates an item.
+// Ctrl+digit and Ctrl+N are taken by the browser.
 function onKeydown(e) {
   if (!e.altKey || e.ctrlKey || e.metaKey || dialog.open) return
 
-  const index = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code)
-  if (index !== -1) {
+  const target = modules.find(tool => e.code === `Digit${tool.shortcut}`)
+  if (target) {
     e.preventDefault()
-    activeModule.value = modules[index].id
+    activeModule.value = target.id
   } else if (e.code === 'KeyN' && current.value.store.loaded) {
     e.preventDefault()
     page.value = 'write'
-    current.value.create()
+    current.value.create(current.value.store)
   }
 }
 
@@ -209,7 +171,7 @@ onBeforeUnmount(() => {
       <div
         class="book"
         :data-tool="activeModule"
-        :style="narrow ? null : { width: bookW + 'px', height: bookH + 'px' }"
+        :style="bookStyle"
       >
         <div class="ribbon"></div>
 
@@ -233,7 +195,7 @@ onBeforeUnmount(() => {
               <EmptyState
                 v-else-if="showEmpty"
                 v-bind="current.empty"
-                @action="current.create()"
+                @action="current.create(current.store)"
               />
               <component :is="current.left" v-else />
             </div>
@@ -257,7 +219,7 @@ onBeforeUnmount(() => {
             v-for="(m, i) in modules"
             :key="m.id"
             class="tab-slot"
-            :style="narrow ? null : { top: m.top + 'px' }"
+            :style="narrow ? null : { top: tabTop(i) + 'px' }"
           >
             <button
               class="tab"
@@ -265,7 +227,7 @@ onBeforeUnmount(() => {
               :style="{ '--tab': `var(--tool-${m.id})`, '--tab-hover': `var(--tool-${m.id}-hover)` }"
               :aria-label="m.label"
               :aria-current="m.id === activeModule ? 'page' : null"
-              :aria-keyshortcuts="`Alt+${i + 1}`"
+              :aria-keyshortcuts="`Alt+${m.shortcut}`"
               @click="activeModule = m.id"
             >
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
@@ -274,7 +236,7 @@ onBeforeUnmount(() => {
               </svg>
               <span class="tab-label">{{ m.label }}</span>
             </button>
-            <span v-if="m.id !== activeModule" class="tip" aria-hidden="true">{{ m.label }} · Alt+{{ i + 1 }}</span>
+            <span v-if="m.id !== activeModule" class="tip" aria-hidden="true">{{ m.label }} · Alt+{{ m.shortcut }}</span>
           </div>
         </nav>
 

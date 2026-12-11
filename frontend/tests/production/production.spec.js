@@ -121,6 +121,7 @@ test.describe('production build', () => {
 
   test('keeps the JavaScript of the first page within its size budget', async ({ page }) => {
     // A guard against a dependency that suddenly doubles the download. Raise it on purpose if needed.
+    // Only the notebook is open, so Monaco, highlight.js and the other tools are not part of it.
     await seed()
     const sizes = []
     page.on('response', response => {
@@ -130,7 +131,22 @@ test.describe('production build', () => {
     await page.waitForLoadState('networkidle')
 
     const bytes = (await Promise.all(sizes)).reduce((sum, size) => sum + size, 0)
-    expect(bytes, `the first page loads ${(bytes / 1e6).toFixed(2)} MB of JavaScript`).toBeLessThan(6_000_000)
+    expect(bytes, `the first page loads ${(bytes / 1e6).toFixed(2)} MB of JavaScript`).toBeLessThan(1_500_000)
+  })
+
+  test('downloads the code editor only when the Code tool is opened', async ({ page }) => {
+    await seed()
+    const files = []
+    page.on('request', request => { if (/\.js(\?|$)/.test(request.url())) files.push(request.url().split('/').pop()) })
+
+    await openNotebook(page)
+    await page.waitForLoadState('networkidle')
+    const before = files.join(' ')
+    expect(before, 'Monaco must not be part of the first page').not.toMatch(/monaco|editor\.api|\.worker|CodeEditor|CodePreview/i)
+
+    await goTo(page, 'Code')
+    await expect(page.locator('.monaco-editor')).toBeVisible()
+    expect(files.join(' ')).toMatch(/CodeEditor/)
   })
 
   test('starts Monaco with a worker instead of freezing the page', async ({ page }) => {

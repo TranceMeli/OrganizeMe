@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { contrast, readTokens } from './helpers/contrast'
+import { tools as registry } from '@/modules/registry'
 
 // These tests guard the accessibility decisions of the design: if someone changes a colour or a
 // type size and breaks one, the test says which rule was broken.
@@ -14,7 +15,8 @@ const AA_TEXT = 4.5
 const AA_UI = 3
 
 const themes = [['day', light, { ...light }], ['night', dark, { ...light, ...dark }]]
-const tools = ['notebook', 'drawing', 'todo', 'code']
+// Every tool in the registry is checked, so a new tool is covered without touching this file
+const tools = registry.map(tool => tool.id)
 
 describe.each(themes)('colour contrast in %s mode', (_name, own, tokens) => {
   const t = (key) => tokens[key]

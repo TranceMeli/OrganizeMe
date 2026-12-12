@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { randomUUID } from 'crypto'
 import { db } from './db.js'
+import { updated } from './validate.js'
 
 // The calendar's events. A date is a plain "YYYY-MM-DD" string and a time a plain "HH:MM" string,
 // never a timestamp, so no time zone can move an event to another day.
@@ -91,10 +92,7 @@ eventsRouter.put('/:id', (req, res) => {
   db.run(
     'UPDATE events SET title = ?, date = ?, time = ?, end_time = ?, note = ? WHERE id = ?',
     [title, date, time, end_time, note, req.params.id],
-    (err) => {
-      if (err) return res.status(500).json(err)
-      res.json({ success: true })
-    }
+    function (err) { updated(res, err, this) }
   )
 })
 

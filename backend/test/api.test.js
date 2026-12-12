@@ -296,29 +296,104 @@ describe('http behaviour', () => {
 })
 
 describe('items that do not exist', () => {
-  // The routes do not check whether a row was affected, so they answer success for an unknown id.
-  // This is documented behaviour and not a promise: a test here has to change on purpose
-  // if the routes ever start answering 404.
-  test('answers success when updating an id that is not there, and creates nothing', async () => {
-    const before = (await call('GET', '/todos')).body.length
-    const res = await call('PUT', '/todos/does-not-exist', { title: 'ghost', done: false })
+  // Updating an id that is not there answers 404, so an edit is never lost silently (for example
+  // when the item was deleted in another tab). Deleting is allowed to repeat, so that a second
+  // click or a retry does no harm.
+  const bodies = {
+    entries: { title: 'ghost', content: '', mode: 'richtext' },
+    drawings: { title: 'ghost', data: '' },
+    todos: { title: 'ghost', done: false },
+    snippets: { title: 'ghost', code: '', language: 'javascript' },
+    events: { title: 'ghost', date: '2026-12-11' },
+    links: { title: 'ghost', url: 'https://example.org/' }
+  }
 
-    assert.equal(res.status, 200)
-    assert.deepEqual(res.body, { success: true })
-    assert.equal((await call('GET', '/todos')).body.length, before)
-  })
+  for (const [collection, body] of Object.entries(bodies)) {
+    test(`answers 404 when updating an unknown id in ${collection}, and creates nothing`, async () => {
+      const before = (await call('GET', `/${collection}`)).body.length
+      const res = await call('PUT', `/${collection}/does-not-exist`, body)
 
-  test('answers success when deleting an id that is not there', async () => {
-    const res = await call('DELETE', '/todos/does-not-exist')
-    assert.equal(res.status, 200)
-    assert.deepEqual(res.body, { success: true })
-  })
+      assert.equal(res.status, 404)
+      assert.equal(res.body.error, 'not found')
+      assert.equal((await call('GET', `/${collection}`)).body.length, before)
+    })
+
+    test(`answers success when deleting an unknown id in ${collection}`, async () => {
+      const res = await call('DELETE', `/${collection}/does-not-exist`)
+      assert.equal(res.status, 200)
+      assert.deepEqual(res.body, { success: true })
+    })
+  }
 
   test('deleting the same item twice is harmless', async () => {
     const { body: todo } = await call('POST', '/todos', { title: 'Twice' })
     await call('DELETE', `/todos/${todo.id}`)
     const second = await call('DELETE', `/todos/${todo.id}`)
     assert.equal(second.status, 200)
+  })
+})
+
+describe('input of the older routes', () => {
+  const cases = [
+    ['entries', { title: 'T', content: 'C', mode: 'markdown' }],
+    ['drawings', { title: 'T', data: 'D' }],
+    ['todos', { title: 'T', done: false }],
+    ['snippets', { title: 'T', code: 'C', language: 'javascript' }]
+  ]
+
+  for (const [collection, good] of cases) {
+    test(`${collection}: rejects a missing title, a title that is not text and a body that is not an object`, async () => {
+      const before = (await call('GET', `/${collection}`)).body.length
+      const { title, ...withoutTitle } = good
+      for (const body of [withoutTitle, { ...good, title: 42 }, { ...good, title: null }, { ...good, title: { a: 1 } }]) {
+        const res = await call('POST', `/${collection}`, body)
+        assert.equal(res.status, 400, JSON.stringify(body))
+        assert.match(res.body.error, /title/)
+      }
+      assert.equal((await call('POST', `/${collection}`, [1, 2])).status, 400)
+      assert.equal((await call('GET', `/${collection}`)).body.length, before)
+    })
+
+    test(`${collection}: an empty title is allowed, the app shows it as Untitled`, async () => {
+      const res = await call('POST', `/${collection}`, { ...good, title: '' })
+      assert.equal(res.status, 200)
+      assert.equal(res.body.title, '')
+    })
+
+    test(`${collection}: an update with bad input answers 400 and leaves the item as it was`, async () => {
+      const { body: item } = await call('POST', `/${collection}`, good)
+      const res = await call('PUT', `/${collection}/${item.id}`, { ...good, title: 42 })
+      assert.equal(res.status, 400)
+      const now = (await call('GET', `/${collection}`)).body.find(i => i.id === item.id)
+      assert.equal(now.title, 'T')
+    })
+  }
+
+  test('entries and snippets: a text field that is not text is rejected', async () => {
+    assert.equal((await call('POST', '/entries', { title: 'T', content: 5 })).status, 400)
+    assert.equal((await call('POST', '/entries', { title: 'T', mode: ['x'] })).status, 400)
+    assert.equal((await call('POST', '/drawings', { title: 'T', data: 5 })).status, 400)
+    assert.equal((await call('POST', '/snippets', { title: 'T', code: 5 })).status, 400)
+    assert.equal((await call('POST', '/snippets', { title: 'T', language: 5 })).status, 400)
+  })
+
+  test('an update needs the text, so that it can not wipe an item by leaving it out', async () => {
+    const { body: entry } = await call('POST', '/entries', { title: 'Keep', content: 'precious' })
+    assert.equal((await call('PUT', `/entries/${entry.id}`, { title: 'Keep' })).status, 400)
+    const now = (await call('GET', '/entries')).body.find(i => i.id === entry.id)
+    assert.equal(now.content, 'precious')
+  })
+
+  test('todos: done must be true or false', async () => {
+    const { body: todo } = await call('POST', '/todos', { title: 'T' })
+    assert.equal((await call('PUT', `/todos/${todo.id}`, { title: 'T', done: 'yes' })).status, 400)
+    assert.equal((await call('PUT', `/todos/${todo.id}`, { title: 'T', done: true })).status, 200)
+    assert.equal((await call('PUT', `/todos/${todo.id}`, { title: 'T', done: 0 })).status, 200)
+  })
+
+  test('answers 400 for text that is not JSON', async () => {
+    const res = await fetch(`${base}/todos`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{not json' })
+    assert.equal(res.status, 400)
   })
 })
 
@@ -505,13 +580,6 @@ describe('events', () => {
     assert.equal((await call('DELETE', `/events/${created.id}`)).status, 200)
     assert.ok(!(await call('GET', '/events')).body.some(e => e.id === created.id))
     assert.equal((await call('DELETE', `/events/${created.id}`)).status, 200)
-  })
-
-  test('updating an id that is not there creates nothing', async () => {
-    const before = (await call('GET', '/events')).body.length
-    const res = await call('PUT', '/events/does-not-exist', event())
-    assert.equal(res.status, 200)
-    assert.equal((await call('GET', '/events')).body.length, before)
   })
 
   test('stores quotes in a title safely', async () => {

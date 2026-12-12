@@ -8,6 +8,7 @@ import { randomUUID } from 'crypto'
 import { settingsRouter } from './settings.js'
 import { eventsRouter, isRealDate } from './events.js'
 import { linksRouter } from './links.js'
+import { checkBody, updated } from './validate.js'
 
 export const app = express()
 
@@ -31,6 +32,8 @@ app.get('/entries', (req, res) => {
 })
 
 app.post('/entries', (req, res) => {
+  const problem = checkBody(req.body, { title: 'required', content: 'optional', mode: 'optional' })
+  if (problem) return res.status(400).json({ error: problem })
   const id = randomUUID()
   const { title, content, mode } = req.body
   db.run(
@@ -47,13 +50,12 @@ app.post('/entries', (req, res) => {
 })
 
 app.put('/entries/:id', (req, res) => {
+  const problem = checkBody(req.body, { title: 'required', content: 'required', mode: 'optional' })
+  if (problem) return res.status(400).json({ error: problem })
   db.run(
     'UPDATE entries SET title = ?, content = ?, mode = ? WHERE id = ?',
     [req.body.title, req.body.content, req.body.mode ?? 'richtext', req.params.id],
-    (err) => {
-      if (err) return res.status(500).json(err)
-      res.json({ success: true })
-    }
+    function (err) { updated(res, err, this) }
   )
 })
 
@@ -72,6 +74,8 @@ app.get('/drawings', (req, res) => {
 })
 
 app.post('/drawings', (req, res) => {
+  const problem = checkBody(req.body, { title: 'required', data: 'optional' })
+  if (problem) return res.status(400).json({ error: problem })
   const id = randomUUID()
   const { title, data } = req.body
   db.run(
@@ -88,13 +92,12 @@ app.post('/drawings', (req, res) => {
 })
 
 app.put('/drawings/:id', (req, res) => {
+  const problem = checkBody(req.body, { title: 'required', data: 'required' })
+  if (problem) return res.status(400).json({ error: problem })
   db.run(
     'UPDATE drawings SET title = ?, data = ? WHERE id = ?',
     [req.body.title, req.body.data, req.params.id],
-    (err) => {
-      if (err) return res.status(500).json(err)
-      res.json({ success: true })
-    }
+    function (err) { updated(res, err, this) }
   )
 })
 
@@ -121,6 +124,8 @@ function checkDue(due) {
 }
 
 app.post('/todos', (req, res) => {
+  const problem = checkBody(req.body, { title: 'required' })
+  if (problem) return res.status(400).json({ error: problem })
   const id = randomUUID()
   const { title } = req.body
   const due = checkDue(req.body.due)
@@ -139,15 +144,14 @@ app.post('/todos', (req, res) => {
 })
 
 app.put('/todos/:id', (req, res) => {
+  const problem = checkBody(req.body, { title: 'required', done: 'optional' })
+  if (problem) return res.status(400).json({ error: problem })
   const due = checkDue(req.body.due)
   if (due.error) return res.status(400).json({ error: due.error })
   db.run(
     'UPDATE todos SET title = ?, done = ?, due = ? WHERE id = ?',
     [req.body.title, req.body.done ? 1 : 0, due.value, req.params.id],
-    (err) => {
-      if (err) return res.status(500).json(err)
-      res.json({ success: true })
-    }
+    function (err) { updated(res, err, this) }
   )
 })
 
@@ -166,6 +170,8 @@ app.get('/snippets', (req, res) => {
 })
 
 app.post('/snippets', (req, res) => {
+  const problem = checkBody(req.body, { title: 'required', code: 'optional', language: 'optional' })
+  if (problem) return res.status(400).json({ error: problem })
   const id = randomUUID()
   const { title, code, language } = req.body
   db.run(
@@ -182,13 +188,12 @@ app.post('/snippets', (req, res) => {
 })
 
 app.put('/snippets/:id', (req, res) => {
+  const problem = checkBody(req.body, { title: 'required', code: 'required', language: 'optional' })
+  if (problem) return res.status(400).json({ error: problem })
   db.run(
     'UPDATE snippets SET title = ?, code = ?, language = ? WHERE id = ?',
-    [req.body.title, req.body.code, req.body.language, req.params.id],
-    (err) => {
-      if (err) return res.status(500).json(err)
-      res.json({ success: true })
-    }
+    [req.body.title, req.body.code, req.body.language ?? 'javascript', req.params.id],
+    function (err) { updated(res, err, this) }
   )
 })
 

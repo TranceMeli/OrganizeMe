@@ -375,9 +375,9 @@ A saved address becomes a clickable link only if it is a valid `http` or `https`
 
 `App.vue` knows no tool by name. It reads the registry, and each tool describes itself: its label, shortcut, colour tokens, two lazily loaded pages, its store, and what it shows in headings and counts. Quick add and search work the same way: a tool that offers `quickAdd` or `search` takes part, and one that does not is simply left out. This is why adding the calendar and the links tool did not change the shell, and why the tabs, the Tools dialog, the welcome page, and the tests find a new tool by themselves. The checklist is in [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-tool).
 
-### Why only the new routes check their input
+### Why updating an unknown id answers 404 but deleting one does not
 
-The older routes (`entries`, `drawings`, `snippets`, and the rest of `todos`) predate the tool selection and keep their behaviour: a missing title fails through a database constraint, and unknown ids answer success. The routes added since then (`/events`, `/links`, `/settings`, and `due` on todos) check what they receive and explain what is wrong. Bringing the old routes in line is a separate change, and the tests pin the current behaviour until then, see [Known gaps](tests.md#known-gaps).
+Every route checks what it receives. A missing title, a value that is not text, or a body that is not an object answer `400` with a message, and an update of an item that is not there answers `404`. Without the `404` an edit would be lost silently, for example when the item was deleted in another tab. Deleting an unknown id answers success on purpose: a second click or a retry then does no harm. A title may be empty, because the app shows it as "Untitled". An update must send the text of the item too, so that leaving it out can not wipe the item.
 
 ### Why the design rules are tests
 

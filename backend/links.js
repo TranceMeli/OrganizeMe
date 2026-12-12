@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { randomUUID } from 'crypto'
 import { db } from './db.js'
+import { updated } from './validate.js'
 
 // Saved web addresses. Only http and https are accepted, so a saved "javascript:" or "data:" link
 // can never run when it is clicked. The address is stored the way the URL parser writes it.
@@ -88,10 +89,7 @@ linksRouter.put('/:id', (req, res) => {
   db.run(
     'UPDATE links SET title = ?, url = ?, note = ?, collection = ? WHERE id = ?',
     [title, url, note, collection, req.params.id],
-    (err) => {
-      if (err) return res.status(500).json(err)
-      res.json({ success: true })
-    }
+    function (err) { updated(res, err, this) }
   )
 })
 

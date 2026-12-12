@@ -4,6 +4,7 @@ import { useEntryStore } from '../stores/entryStore'
 import ItemList from '../../../components/ItemList.vue'
 import { formatLongDate } from '@/utils/date'
 import { marked } from 'marked'
+import { safeHtml } from '@/utils/sanitize'
 
 const store = useEntryStore()
 
@@ -11,11 +12,9 @@ const renderedContent = computed(() => {
   const entry = store.activeEntry
   if (!entry) return ''
   if (entry.mode === 'markdown') {
-    // Not sanitised: the content is the user's own and only ever shown to the user on a local app.
-    // Add a sanitiser such as DOMPurify before exposing the app to other people.
-    return marked(entry.content || '')
+    return safeHtml(marked(entry.content || ''))
   }
-  return entry.content || '<p>No content yet...</p>'
+  return safeHtml(entry.content) || '<p>No content yet...</p>'
 })
 </script>
 

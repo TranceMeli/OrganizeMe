@@ -14,15 +14,31 @@ const NOTHING_RUNS = async (page) => {
 test.beforeEach(async ({ page }) => {
   await resetData()
   await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'))
-  // The diary opens on Todos, so the note with markup in its text is never shown. The text of a note
-  // is rendered as HTML, see "Known limitations" in the README. Only the search reads it, and that
-  // must show it as plain text.
+  // The diary opens on Todos, so the tests below see each tool only when they open it.
   await page.addInitScript(() => localStorage.setItem('organizeme-ui', JSON.stringify({ tool: 'todo' })))
   await setTools(['todo', 'calendar', 'links', 'notebook'], { order: ['todo', 'calendar', 'links', 'notebook', 'drawing', 'code'] })
   await api.create('todos', { title: `Todo ${EVIL}`, due: '2026-12-11' })
   await api.create('events', { title: `Event ${EVIL}`, date: '2026-12-11', note: `Note ${EVIL}` })
   await api.create('links', { title: `Link ${EVIL}`, url: 'https://example.org/', note: `About ${EVIL}`, collection: `Group ${EVIL}` })
   await api.create('entries', { title: `Entry ${EVIL}`, content: `<p>Text ${EVIL}</p>`, mode: 'richtext' })
+})
+
+test.describe('the text of a note', () => {
+  const HOSTILE = '<p><strong>Bold</strong> <img src="x" onerror="window.pwned=(window.pwned||0)+1"></p><script>window.pwned=(window.pwned||0)+1</script><a href="javascript:window.pwned=1">bad link</a>'
+
+  for (const [mode, content] of [['richtext', HOSTILE], ['markdown', `**Bold**\n\n${HOSTILE}`]]) {
+    test(`keeps its formatting and runs nothing in ${mode} mode`, async ({ page }) => {
+      await resetData()
+      await api.create('entries', { title: `Note ${mode}`, content, mode })
+      await openApp(page)
+      await goTo(page, 'Notebook')
+      const card = page.locator('.preview-wrapper .card')
+      await expect(card.locator('strong').first()).toHaveText('Bold')
+      expect(await card.evaluate(el => el.innerHTML)).not.toMatch(/onerror|<script|javascript:/i)
+      await page.locator('.card a', { hasText: 'bad link' }).click({ trial: true }).catch(() => {})
+      expect(await page.evaluate(() => window.pwned)).toBeUndefined()
+    })
+  }
 })
 
 test.describe('markup in titles and notes', () => {

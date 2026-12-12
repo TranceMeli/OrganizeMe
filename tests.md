@@ -4,13 +4,13 @@ OrganizeMe is tested on four levels. Each level answers a different question, so
 
 | Level | Tool | Answers the question | Location | Tests |
 |---|---|---|---|---|
-| API and server | Node test runner | Does the backend store and return the right data, and does the server start and upgrade a database correctly? | `backend/test/` | 162 |
-| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 713 |
-| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 313 |
+| API and server | Node test runner | Does the backend store and return the right data, and does the server start and upgrade a database correctly? | `backend/test/` | 187 |
+| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 717 |
+| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 315 |
 | Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 16 |
 | Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 237 in Firefox, 237 in WebKit (1 skipped in each, see [Known gaps](#known-gaps)) |
 
-In total, 1,678 test runs. Last full run: December 12, 2026. No test failed.
+In total, 1,709 test runs. Last full run: December 12, 2026. No test failed.
 
 A GitHub Actions workflow is set up to run all of this on every push, see [Continuous integration](#continuous-integration).
 
@@ -76,7 +76,7 @@ The workflow could not be run on this machine, only checked for valid syntax. It
 
 | File | Tests | Checked |
 |---|---|---|
-| `api.test.js` | 151 | Entries, drawings, todos and snippets: create with generated ids and defaults, list, update, delete, a missing title is rejected, the Markdown mode, PNG data URLs, a 2 MB drawing is accepted and a body above 10 MB is rejected, the done flag as 1 and 0, multi-line and Unicode code, newest item first even within the same second, CORS, unique ids, quotes in titles cannot break the SQL, unknown routes answer 404, updating or deleting an unknown id answers success (documented, see [Known gaps](#known-gaps)). Settings: the shape is checked, an invalid body answers 400, `DELETE` forgets them. Todos with due dates: a real day or none, a `PUT` without `due` clears it. Events: real calendar days including leap years, optional time and end time (the end needs a start and must be later), all-day events first in the list, length limits. Links: only `http` and `https` are saved (a table of `javascript:` variants, `data:`, `file:`, `blob:`, `mailto:` and more is refused, also on update, and nothing is stored then), no user name or password in the address, the host name as the title, length limits, quotes in a title |
+| `api.test.js` | 176 | Entries, drawings, todos and snippets: create with generated ids and defaults, list, update, delete, a missing or wrong title is rejected with 400, an update of an unknown id answers 404, the Markdown mode, PNG data URLs, a 2 MB drawing is accepted and a body above 10 MB is rejected, the done flag as 1 and 0, multi-line and Unicode code, newest item first even within the same second, CORS, unique ids, quotes in titles cannot break the SQL, unknown routes answer 404, updating or deleting an unknown id answers success (documented, see [Known gaps](#known-gaps)). Settings: the shape is checked, an invalid body answers 400, `DELETE` forgets them. Todos with due dates: a real day or none, a `PUT` without `due` clears it. Events: real calendar days including leap years, optional time and end time (the end needs a start and must be later), all-day events first in the list, length limits. Links: only `http` and `https` are saved (a table of `javascript:` variants, `data:`, `file:`, `blob:`, `mailto:` and more is refused, also on update, and nothing is stored then), no user name or password in the address, the host name as the title, length limits, quotes in a title |
 | `server.test.js` | 11 | `server.js` started as a real process: it listens on `PORT`, creates the database at `DB_PATH`, keeps the data across a restart, exits with a clear message when the database cannot be opened, and upgrades a database from before the Markdown mode, before due dates, and before end times existed |
 
 ## What the unit and component tests cover
@@ -86,6 +86,7 @@ The workflow could not be run on this machine, only checked for valid syntax. It
 | `utils/debounce.test.js` | 6 | Delay, latest arguments win, a separate timer per item, custom ids, failed saves are logged |
 | `utils/api.test.js` | 11 | Request paths and methods, JSON bodies, error messages, retryable and non-retryable failures |
 | `utils/date.test.js` | 3 | US date format with weekday, padding, empty values |
+| `utils/sanitize.test.js` | 4 | The text of a note keeps its formatting; event handlers, scripts, frames and `javascript:` links are removed |
 | `utils/dates.test.js` | 26 | Calendar maths on plain `YYYY-MM-DD` strings: leap years, month grids, weeks, due status (overdue, today, later), durations and time ranges, "Today" and "Tomorrow" over a year end and a leap day |
 | `utils/search.test.js` | 8 | Every word must match, case is ignored, the query is plain text and not a pattern, HTML is stripped, snippets |
 | `utils/url.test.js` | 13 | Only `http` and `https` pass, a list of other schemes is refused, spaces, passwords, empty input, `safeHref` |
@@ -168,7 +169,7 @@ The coverage figure is for the unit and component tests only. The browser tests 
 | `links.spec.js` | 26 | Saving into collections, links open in a new tab without access to the book, the live address check, `javascript:`, `data:`, `file:` and `vbscript:` are not saved (also not by the server), a bad address already in the data is plain text, a note stays text, no request to other hosts, search, narrow, night, axe scan |
 | `tutorial.spec.js` | 1 | The first-day tutorial from [documentation.md](documentation.md#tutorial-your-first-day-with-organizeme), step by step: starter set, note, todos with dates, event, quick add, search, adding a tool. It also takes the pictures the tutorial shows (`docs/screenshots/tutorial-*.png`) |
 | `failures.spec.js` | 10 | The new tools when the server does not answer: an event, link, todo, or quick add that cannot be saved keeps what was typed and works when the server is back, Retry for changed dates, an item that cannot be deleted stays, and "Can't reach the server" with Try again when the events or links cannot be loaded |
-| `html-safety.spec.js` | 9 | Markup in titles, notes, collection names and search words is shown as text in todos, calendar (every view), links, the delete dialog, the search, and quick add, and nothing runs. The text of a note is left out on purpose, see [Known gaps](#known-gaps) |
+| `html-safety.spec.js` | 11 | Markup in titles, notes, collection names and search words is shown as text in todos, calendar (every view), links, the delete dialog, the search, and quick add, and nothing runs. The text of a note (rich text and Markdown) keeps its formatting, but scripts, event handlers and `javascript:` links are removed (DOMPurify) |
 | `shortcuts.spec.js` | 9 | The shortcut list: opens with the button and with `?`, follows the shown tools, does not take the `?` from a text field, focus comes back, tooltips on quick add and search, axe scan in day, night and narrow |
 | `quick-search.spec.js` | 28 | Quick add of a note, todo, and event, rapid entry, search across tools and opening a result, narrow screen, axe scan in day, night and narrow |
 | `tools.spec.js` | 28 | Only the saved tools show, in the saved order; settings are requested before data and a hidden tool's data is not; a hidden tool keeps its data and returns with it; unknown ids and damaged saved settings are handled; shortcuts keep their digit; the Tools dialog opens, closes with Escape, traps the keyboard, hides and shows tools, reorders with the keyboard, locks the last tool, applies a starter set; night mode and the narrow bottom sheet |
@@ -329,16 +330,12 @@ These are things the tests do not cover, or pin down on purpose.
 - **Visual regressions.** The screenshots document the states but are not compared pixel by pixel, because fonts and rendering differ between systems.
 - **Safari on a Mac.** WebKit is tested through Playwright's build on Windows, which is close to Safari but not the same.
 - **One WebKit test is skipped.** "Saves typed code" selects all text in Monaco with Ctrl+A, which Playwright's WebKit does not deliver on Windows or on Linux (found by the first CI run). It runs in Chromium and Firefox.
-- **Markdown is rendered without sanitising**, see [Known limitations](README.md#known-limitations). There is no test for scripts in Markdown, because that would fail today. Write one together with the fix.
 - **Two tabs overwrite each other.** There is no live sync. A test pins the current behaviour: the tab that saves last wins, and its old title can overwrite a rename from the other tab.
-- **Unknown ids answer success.** Updating or deleting an id that does not exist returns `{ "success": true }` instead of 404. Tests pin this so that a change is a decision, not an accident.
-- **The backend rejects bad input only by accident.** A missing title fails because of a database constraint. The tests check that it is rejected, not which status code it uses.
+- **Deleting an unknown id answers success.** On purpose, so that a second click or a retry does no harm. Updating an unknown id answers 404. Tests pin both.
 - **The "+N more" tab menu is not tested in a browser.** Six tools fit the book, so the overflow needs a seventh tool. A unit test covers it with made-up tools. Add a browser test when the seventh tool arrives.
 - **Calendar sync is not built.** There is nothing to test, on purpose: it would need an account and the cloud.
-- **Only the new tools' own routes check their input.** `/events`, `/links`, `/settings` and `due` on todos answer `400` with a message. The older routes keep their behaviour, see above.
 - **Firefox crashes in one axe scan.** The page of Firefox crashes while axe scans the welcome page in night mode, every time. The test is skipped in Firefox. Chromium and WebKit scan the same page, and Firefox scans everything else.
 - **Playwright's WebKit does not announce a filled date.** `fill` on a date field of an existing item does not trigger the `change` event, so the tests send it themselves (`setDate` in `helpers.js`). A user who picks a date in Safari does trigger it.
-- **The text of a note is rendered as HTML.** A note whose text contains `<img onerror=…>` runs it when the note is shown. Titles, todos, events, links, search results, and messages are tested and are safe. Sanitising the notes is a separate task, and its test belongs to that fix.
 - **The GitHub Actions workflow runs, and the browser jobs are slow.** The jobs for Firefox and WebKit have 45 minutes. A local run of both takes about 35 minutes.
 
 ## Adding a test

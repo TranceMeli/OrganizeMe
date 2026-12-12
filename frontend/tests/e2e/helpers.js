@@ -120,6 +120,15 @@ export async function docShot(page, name) {
   await page.screenshot({ path: path.join(dir, `${name}.png`) })
 }
 
+/**
+ * Types a date into a date field of an existing item, the way a user would pick it. Playwright's
+ * WebKit fills the field without telling the page, so the change is announced here as well.
+ */
+export async function setDate(locator, value) {
+  await locator.fill(value)
+  await locator.dispatchEvent('change')
+}
+
 /** Waits until the save indicator has settled. */
 export async function savedIndicator(page) {
   await expect(page.locator('.save')).toContainText('Saved')

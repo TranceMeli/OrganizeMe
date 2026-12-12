@@ -1,9 +1,18 @@
-import { nextTick, onBeforeUnmount, onMounted, watch } from 'vue'
+import { nextTick, onBeforeUnmount, watch } from 'vue'
 
 // Safari and Firefox on macOS do not focus a button when it is clicked, so document.activeElement
 // would be <body> and the focus could not return to the control that opened the dialog.
 // The last pressed control is remembered as a fallback.
 const CONTROLS = 'button, a[href], input, select, textarea, [tabindex]'
+
+// The press has to be noticed before a dialog exists: a dialog that is created by the click that
+// opens it (v-if) would start listening too late. So one listener watches the whole page.
+// A key press clears it, so a dialog opened with a shortcut never jumps back to an old click.
+let lastPressed = null
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', (event) => { lastPressed = event.target.closest?.(CONTROLS) ?? null }, true)
+  document.addEventListener('keydown', () => { lastPressed = null }, true)
+}
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled])'
 
 /**
@@ -17,9 +26,6 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled])'
  */
 export function useFocusTrap({ isOpen, panelRef, onEscape, initialFocus }) {
   let previouslyFocused = null
-  let lastPressed = null
-
-  const rememberPressed = (event) => { lastPressed = event.target.closest?.(CONTROLS) ?? null }
 
   function onKeydown(e) {
     if (e.key === 'Escape') {
@@ -57,13 +63,10 @@ export function useFocusTrap({ isOpen, panelRef, onEscape, initialFocus }) {
     }
   }, { immediate: true, flush: 'post' })
 
-  onMounted(() => document.addEventListener('pointerdown', rememberPressed, true))
-
   onBeforeUnmount(() => {
     // A dialog that is removed while open (v-if) never sees isOpen turn false
     if (previouslyFocused) previouslyFocused.focus?.()
     previouslyFocused = null
     document.removeEventListener('keydown', onKeydown)
-    document.removeEventListener('pointerdown', rememberPressed, true)
   })
 }

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { api, goTo, openApp, resetData, shot } from './helpers'
+import { api, goTo, openApp, resetData, setDate, shot } from './helpers'
 
 // "Today" is fixed to 11 December 2026, so overdue and due-today are the same on every day of the year
 test.use({ timezoneId: 'Europe/Vienna', locale: 'en-US' })
@@ -52,7 +52,7 @@ test.describe('todo due dates', () => {
     await make('Call mum', '2026-12-12')
     await openTodos(page)
 
-    await rows(page).first().locator('.todo-due').fill('2026-12-05')
+    await setDate(rows(page).first().locator('.todo-due'), '2026-12-05')
     await expect(rows(page).first().locator('.due-chip')).toHaveText('Overdue, Dec 5')
     await expect.poll(async () => (await api.list('todos'))[0].due).toBe('2026-12-05')
 
@@ -60,7 +60,7 @@ test.describe('todo due dates', () => {
     await goTo(page, 'Todos')
     await expect(rows(page).first().locator('.due-chip')).toHaveText('Overdue, Dec 5')
 
-    await rows(page).first().locator('.todo-due').fill('')
+    await setDate(rows(page).first().locator('.todo-due'), '')
     await expect(rows(page).first().locator('.due-chip')).toHaveCount(0)
     await expect.poll(async () => (await api.list('todos'))[0].due).toBeNull()
   })

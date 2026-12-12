@@ -173,3 +173,111 @@ test.describe('production build', () => {
     await expect.poll(() => workers.length).toBeGreaterThan(0)
   })
 })
+
+// The tools that came with the tool selection are loaded lazily. A missing file in the build would
+// only show when the tool is opened, so each of them is opened here.
+const ALL_TOOLS = ['notebook', 'drawing', 'todo', 'code', 'calendar', 'links']
+
+function watchTheBuild(page) {
+  const seen = { outside: [], failed: [], errors: [] }
+  page.on('request', request => {
+    const url = request.url()
+    if (!url.startsWith(WEB) && !url.startsWith(API) && !/^(data|blob|about):/.test(url)) seen.outside.push(url)
+  })
+  page.on('response', response => { if (response.status() >= 400) seen.failed.push(`${response.status()} ${response.url()}`) })
+  page.on('console', message => { if (['error', 'warning'].includes(message.type())) seen.errors.push(`${message.type()}: ${message.text()}`) })
+  page.on('pageerror', error => seen.errors.push(String(error)))
+  return seen
+}
+
+const today = () => {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+}
+
+test.describe('production build: the tools of the tool selection', () => {
+  test('opens all six tools with their data, without errors, requests to other hosts, or failed requests', async ({ page }) => {
+    await seed()
+    await api.create('events', { title: 'Team meeting', date: today(), time: '09:00', end_time: '10:00', note: '' })
+    await api.create('links', { title: 'Example docs', url: 'https://example.org/docs', note: '', collection: 'Work' })
+    await api.create('todos', { title: 'Pay rent', due: '2000-01-01' })
+    await setTools(ALL_TOOLS)
+    const seen = watchTheBuild(page)
+
+    await openNotebook(page)
+    await expect(page.locator('.tab:not(.tab-tools)')).toHaveCount(6)
+    for (const tool of ['Drawing', 'Todos', 'Code', 'Calendar', 'Links', 'Notebook']) await goTo(page, tool)
+
+    await goTo(page, 'Todos')
+    await expect(page.locator('.due-chip').first()).toContainText('Overdue')
+    await goTo(page, 'Calendar')
+    await expect(page.locator('.event-title')).toHaveValue('Team meeting')
+    await goTo(page, 'Links')
+    await expect(page.locator('.link-a')).toHaveText('Example docs')
+    await expect(page.locator('.link-a')).toHaveAttribute('rel', 'noopener noreferrer')
+
+    // The views of the calendar are separate pieces of code
+    await goTo(page, 'Calendar')
+    for (const view of ['Week', 'Agenda', 'Month']) await page.getByRole('group', { name: 'View' }).getByRole('button', { name: view }).click()
+    await page.waitForTimeout(500)
+
+    expect(seen.outside).toEqual([])
+    expect(seen.failed).toEqual([])
+    expect(seen.errors).toEqual([])
+  })
+
+  test('opens quick add, search, the shortcut list and the Tools dialog', async ({ page }) => {
+    await seed()
+    await api.create('events', { title: 'Team meeting', date: today(), note: '' })
+    await setTools(ALL_TOOLS)
+    const seen = watchTheBuild(page)
+    await openNotebook(page)
+
+    await page.keyboard.press('Alt+q')
+    await expect(page.getByRole('dialog', { name: 'Quick add' })).toBeVisible()
+    await page.locator('.qa-kind', { hasText: 'Todo' }).click()
+    await page.locator('.qa-title').fill('Added in the build')
+    await page.keyboard.press('Enter')
+    await expect(page.locator('.qa-status')).toHaveText('Added to Todos')
+    await page.keyboard.press('Escape')
+    await expect.poll(async () => (await api.list('todos')).map(t => t.title)).toContain('Added in the build')
+
+    await page.keyboard.press('Alt+s')
+    await page.locator('.sd-input').fill('meeting')
+    await expect(page.locator('.sd-tool')).toHaveText(['Calendar'])
+    await page.locator('.sd-result').click()
+    await expect(page.locator('.book')).toHaveAttribute('data-tool', 'calendar')
+
+    await page.keyboard.press('Shift+?')
+    await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await page.getByRole('button', { name: 'Choose tools' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Your tools' })
+    await dialog.getByRole('switch', { name: 'Show Links' }).click()
+    await expect(page.locator('.tab[aria-label="Links"]')).toHaveCount(0)
+    await dialog.getByRole('button', { name: 'Done' }).click()
+    await expect.poll(async () => (await api.get('settings')).tools.enabled).not.toContain('links')
+    await page.waitForTimeout(300)
+
+    expect(seen.outside).toEqual([])
+    expect(seen.failed).toEqual([])
+    expect(seen.errors).toEqual([])
+  })
+
+  test('shows the welcome page of a new diary and starts with a starter set', async ({ page }) => {
+    await resetData({ newDiary: true })
+    const seen = watchTheBuild(page)
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible()
+    await page.getByRole('button', { name: /Planner/ }).click()
+    await page.getByRole('button', { name: 'Start writing' }).click()
+    await expect(page.locator('.tab:not(.tab-tools)')).toHaveCount(3)
+    await expect.poll(async () => (await api.get('settings')).tools).toMatchObject({ enabled: ['notebook', 'todo', 'calendar'], welcomed: true })
+    await page.waitForTimeout(300)
+
+    expect(seen.outside).toEqual([])
+    expect(seen.failed).toEqual([])
+    expect(seen.errors).toEqual([])
+  })
+})

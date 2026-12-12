@@ -126,7 +126,7 @@ A GitHub Actions workflow in `.github/workflows/tests.yml` runs everything on ea
 ## Known limitations
 
 - Single user. The API has no authentication, so run it only on a machine you trust.
-- Markdown is rendered without sanitising, because only your own notes are shown. Add a sanitiser such as DOMPurify before exposing the app to other people.
+- The text of a note is rendered without sanitising (Markdown and rich text), because only your own notes are shown. Titles, todos, events, and links are shown as text. Add a sanitiser such as DOMPurify before exposing the app to other people.
 - Switching an entry between rich text and Markdown starts it empty, because the two formats cannot be converted into each other.
 - The older routes (`entries`, `drawings`, `snippets`) do not check their input as strictly as the newer ones, see [documentation.md](documentation.md#why-only-the-new-routes-check-their-input).
 

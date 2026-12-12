@@ -12,7 +12,9 @@ const DB_PATH = path.join(os.tmpdir(), 'organizeme-e2e.db')
 // Chromium, which is installed with `npx playwright install chromium`.
 const channel = process.env.PW_CHANNEL || undefined
 
-const CORE_SPECS = /(notebook|drawing|todos|code|states)\.spec\.js/
+// The tools and their features. The axe scan, the layout measurements, the robustness checks and the
+// tutorial pictures stay in Chromium.
+const CORE_SPECS = /(notebook|drawing|todos|todos-due|code|states|calendar|links|quick-search|tools|welcome|shortcuts|failures|html-safety)\.spec\.js/
 
 export default defineConfig({
   testDir: 'tests/e2e',

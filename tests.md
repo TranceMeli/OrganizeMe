@@ -8,9 +8,9 @@ OrganizeMe is tested on four levels. Each level answers a different question, so
 | Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 717 |
 | Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 315 |
 | Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 16 |
-| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 237 in Firefox, 237 in WebKit (1 skipped in each, see [Known gaps](#known-gaps)) |
+| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 239 in Firefox, 239 in WebKit (1 skipped in each, see [Known gaps](#known-gaps)) |
 
-In total, 1,709 test runs. Last full run: December 12, 2026. No test failed.
+In total, 1,713 test runs. Last full run: December 12, 2026. No test failed.
 
 A GitHub Actions workflow is set up to run all of this on every push, see [Continuous integration](#continuous-integration).
 
@@ -70,7 +70,7 @@ The key states are saved as screenshots in `docs/tests/` on every Chromium run, 
 | Browser tests (Chromium) | the development suite and the production suite, reports as artifacts |
 | Browser tests (Firefox, WebKit) | the core browser tests, one job per browser |
 
-The workflow could not be run on this machine, only checked for valid syntax. Its first real run happens on the first push. If a step fails there for a reason that does not show up locally, the likely candidates are the browser installation (`playwright install --with-deps`) and the native SQLite module.
+The workflow runs on every push and was green at the last push (December 12, 2026). If a step fails there for a reason that does not show up locally, the likely candidates are the browser installation (`playwright install --with-deps`), the native SQLite module, and timing on the slower runners.
 
 ## What the API and server tests cover
 
@@ -142,8 +142,8 @@ The workflow could not be run on this machine, only checked for valid syntax. It
 
 | Area | Statements |
 |---|---|
-| Whole frontend | 96.0 % (branches 93.3 %, functions 94.6 %, lines 96.8 %) |
-| `App.vue` | 92.6 % |
+| Whole frontend | 96.1 % (branches 93.5 %, functions 94.8 %, lines 96.9 %) |
+| `App.vue` | 93.0 % |
 | Shared and new dialogs | 95 to 100 % per file |
 | Stores | 96 to 100 % per file |
 | `EntryEditor.vue` | 91.5 % |
@@ -204,8 +204,8 @@ Firefox and WebKit run the specs that exercise the app itself: notebook, drawing
 
 | Browser | Tests | Result |
 |---|---|---|
-| Firefox | 237 | 236 passed, 1 skipped |
-| WebKit | 237 | 236 passed, 1 skipped |
+| Firefox | 239 | 238 passed, 1 skipped |
+| WebKit | 239 | 238 passed, 1 skipped |
 
 ## Problems the tests found
 
@@ -219,6 +219,8 @@ Writing the tests turned up real problems in the app. All of them are fixed.
 | Production test | Monaco logged worker warnings and ran its worker code on the main thread, which can freeze the page | `monacoEnvironment.js` provides a worker per language |
 | WebKit run | The focus did not return to the delete button after the dialog closed, because Safari does not focus clicked buttons | The dialog remembers the pressed control |
 | WebKit run | The quick add, search and Tools dialogs, which are created by the click that opens them, did not give the focus back to their button, because the press was noticed too late | One listener for the whole page notices the press before any dialog exists |
+| Browser tests | The text of a note was shown as HTML without cleaning, so a pasted `<img onerror=…>` ran when the note was opened (found by `html-safety.spec.js`) | `safeHtml()` in `utils/sanitize.js` (DOMPurify) cleans rich text and Markdown before they are shown |
+| Test guide | Updating an unknown id answered success and a bad title or field type failed with a database error | The routes check their input (`validate.js`): `400` for bad input, `404` for an update of an unknown id |
 | Unit test | A comment in a template turned `SaveStatus.vue` into a fragment | The comment moved into the script |
 
 ## Screenshots

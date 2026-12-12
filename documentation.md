@@ -227,7 +227,7 @@ Every collection supports `GET /<name>`, `POST /<name>`, `PUT /<name>/:id`, and 
 | `events` | `title`, `date`, `time`, `end_time`, `note` | yes |
 | `links` | `title`, `url`, `note`, `collection` | yes |
 
-A request body can be up to 10 MB. Unknown routes answer `404`. Routes that check their input answer `400` with `{ "error": "…" }`.
+A request body can be up to 10 MB. Unknown routes answer `404`. Every route checks its input and answers `400` with `{ "error": "…" }`. Updating an id that does not exist answers `404`, deleting one answers success.
 
 ```bash
 curl -X POST http://localhost:3001/todos \
@@ -378,6 +378,10 @@ A saved address becomes a clickable link only if it is a valid `http` or `https`
 ### Why updating an unknown id answers 404 but deleting one does not
 
 Every route checks what it receives. A missing title, a value that is not text, or a body that is not an object answer `400` with a message, and an update of an item that is not there answers `404`. Without the `404` an edit would be lost silently, for example when the item was deleted in another tab. Deleting an unknown id answers success on purpose: a second click or a retry then does no harm. A title may be empty, because the app shows it as "Untitled". An update must send the text of the item too, so that leaving it out can not wipe the item.
+
+### Why the text of a note is cleaned before it is shown
+
+A note is shown as HTML, so that bold text, lists, tables, and links appear as written. Rich text is stored as HTML and Markdown is turned into HTML. Both go through DOMPurify (`frontend/src/utils/sanitize.js`) before they are shown. Formatting stays. Scripts, frames, event handlers such as `onerror`, and `javascript:` links are removed. Titles, todos, events, links, and search results never need this, because they are shown as plain text. The cleaning protects against a note that was pasted from a web page and against a damaged database. The browser tests for this are in [`html-safety.spec.js`](tests.md#what-the-browser-tests-cover).
 
 ### Why the design rules are tests
 

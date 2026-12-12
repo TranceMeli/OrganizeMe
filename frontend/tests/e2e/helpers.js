@@ -24,7 +24,8 @@ export const api = {
   get: (path) => call('GET', `/${path}`),
   list: (collection) => call('GET', `/${collection}`),
   create: (collection, item) => call('POST', `/${collection}`, item),
-  update: (collection, id, item) => call('PUT', `/${collection}/${id}`, item)
+  update: (collection, id, item) => call('PUT', `/${collection}/${id}`, item),
+  remove: (collection, id) => call('DELETE', `/${collection}/${id}`)
 }
 
 // The four tools every existing diary shows, and every tool the app knows. A new tool starts hidden,

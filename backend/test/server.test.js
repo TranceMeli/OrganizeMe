@@ -180,6 +180,63 @@ describe('database upgrade', () => {
     assert.equal(row.due, null)
   })
 
+  test('starts the server on a database from before every later feature, keeps all of it, and the new tools work', async () => {
+    // The oldest layout: no mode, no due date, no events, no links, no settings
+    const dbPath = path.join(workDir, 'oldest.db')
+    const build = `
+      import sqlite3 from 'sqlite3'
+      const old = new sqlite3.Database(process.env.DB_PATH)
+      const run = (sql) => new Promise((resolve, reject) => old.run(sql, (e) => (e ? reject(e) : resolve())))
+      await run("CREATE TABLE entries (id TEXT PRIMARY KEY, title TEXT NOT NULL, content TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)")
+      await run("CREATE TABLE drawings (id TEXT PRIMARY KEY, title TEXT NOT NULL, data TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)")
+      await run("CREATE TABLE todos (id TEXT PRIMARY KEY, title TEXT NOT NULL, done INTEGER DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)")
+      await run("CREATE TABLE snippets (id TEXT PRIMARY KEY, title TEXT NOT NULL, code TEXT, language TEXT DEFAULT 'javascript', created_at DATETIME DEFAULT CURRENT_TIMESTAMP)")
+      await run("INSERT INTO entries (id, title, content) VALUES ('e1', 'Old note', '<p>Kept</p>')")
+      await run("INSERT INTO drawings (id, title, data) VALUES ('d1', 'Old drawing', 'data:image/png;base64,AAAA')")
+      await run("INSERT INTO todos (id, title, done) VALUES ('t1', 'Old todo', 1)")
+      await run("INSERT INTO snippets (id, title, code, language) VALUES ('s1', 'Old snippet', 'let a = 1', 'typescript')")
+      await new Promise(r => old.close(r))
+    `
+    const built = spawnSync(process.execPath, ['--input-type=module', '-e', build], { cwd: backendDir, env: { ...process.env, DB_PATH: dbPath }, encoding: 'utf8' })
+    assert.equal(built.status, 0, built.stderr)
+
+    // Started twice: the second start must change nothing
+    for (let round = 1; round <= 2; round++) {
+      const port = await freePort()
+      const server = start({ port, dbPath })
+      await server.ready
+      try {
+        const entries = (await json(port, '/entries')).body
+        assert.deepEqual(entries.map(e => [e.id, e.title, e.content, e.mode]), [['e1', 'Old note', '<p>Kept</p>', 'richtext']])
+        assert.equal((await json(port, '/drawings')).body[0].data, 'data:image/png;base64,AAAA')
+        const todos = (await json(port, '/todos')).body
+        assert.deepEqual(todos.map(t => [t.id, t.title, t.done, t.due]), [['t1', 'Old todo', 1, round === 1 ? null : '2026-12-24']])
+        const snippets = (await json(port, '/snippets')).body
+        assert.deepEqual(snippets.map(x => [x.id, x.code, x.language]), [['s1', 'let a = 1', 'typescript']])
+
+        // A diary with content skips the welcome page and keeps exactly its four tools
+        const tools = (await json(port, '/settings')).body.tools
+        assert.deepEqual(tools.enabled, ['notebook', 'drawing', 'todo', 'code'])
+        assert.equal(tools.welcomed, true)
+
+        // The new tools work on the old file
+        assert.deepEqual((await json(port, '/events')).body, round === 1 ? [] : [(await json(port, '/events')).body[0]])
+        const post = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
+        if (round === 1) {
+          assert.equal((await json(port, '/events', { ...post, body: JSON.stringify({ title: 'Dentist', date: '2026-12-11' }) })).status, 200)
+          assert.equal((await json(port, '/links', { ...post, body: JSON.stringify({ title: 'Docs', url: 'https://example.org/' }) })).status, 200)
+          assert.equal((await json(port, `/todos/t1`, { method: 'PUT', headers: post.headers, body: JSON.stringify({ title: 'Old todo', done: 1, due: '2026-12-24' }) })).status, 200)
+        } else {
+          assert.equal((await json(port, '/events')).body[0].title, 'Dentist')
+          assert.equal((await json(port, '/links')).body[0].title, 'Docs')
+          assert.equal((await json(port, '/todos')).body[0].due, '2026-12-24')
+        }
+      } finally {
+        await stop(server)
+      }
+    }
+  })
+
   // Helper for the next tests: build a database, then start the current code on it
   function upgrade({ before, preload = [] }) {
     const dbPath = path.join(workDir, `upgrade-${Math.random().toString(36).slice(2)}.db`)

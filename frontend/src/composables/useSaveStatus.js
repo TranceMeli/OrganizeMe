@@ -5,12 +5,13 @@ import { reactive } from 'vue'
 export const saveStatus = reactive({
   state: 'idle', // idle | saving | saved | error
   savedAt: null,
-  canRetry: false
+  canRetry: false,
+  missing: false // a change was refused because the item no longer exists (deleted elsewhere)
 })
 
 let pending = 0
 
-// key -> run function (retryable) or null (shown, but cannot be repeated safely)
+// key -> { run, missing }: run is the retry function, or null when repeating cannot help or is not safe
 const failed = new Map()
 
 function refresh() {
@@ -18,7 +19,8 @@ function refresh() {
   else if (failed.size > 0) saveStatus.state = 'error'
   else saveStatus.state = saveStatus.savedAt ? 'saved' : 'idle'
 
-  saveStatus.canRetry = [...failed.values()].some(Boolean)
+  saveStatus.canRetry = [...failed.values()].some(f => f.run)
+  saveStatus.missing = [...failed.values()].some(f => f.missing)
 }
 
 /**
@@ -36,7 +38,10 @@ export async function trackSave(key, run, { retryable = false } = {}) {
     saveStatus.savedAt = new Date()
     return result
   } catch (err) {
-    failed.set(key, retryable ? run : null)
+    // A request the server answered with a client error (400, 404) fails again the same way, so a
+    // Retry button would only promise something that cannot happen
+    const answered = err?.status >= 400 && err?.status < 500
+    failed.set(key, { run: retryable && !answered ? run : null, missing: err?.status === 404 })
     throw err
   } finally {
     pending--
@@ -47,7 +52,7 @@ export async function trackSave(key, run, { retryable = false } = {}) {
 // Only PUT requests are retryable: they replace the whole record, so repeating them is safe.
 // Repeating a POST could create duplicates, and the UI would not receive the new item anyway.
 export async function retryFailed() {
-  for (const [key, run] of [...failed]) {
+  for (const [key, { run }] of [...failed]) {
     if (!run) continue
     try {
       await trackSave(key, run, { retryable: true })

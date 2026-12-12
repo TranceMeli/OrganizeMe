@@ -188,6 +188,32 @@ test.describe('todos with due dates', () => {
   })
 })
 
+test.describe('an item that was deleted in another tab', () => {
+  test('says so when it is changed, offers no Retry, and the rest keeps working', async ({ page }) => {
+    const gone = await api.create('events', { title: 'Dentist', date: '2026-12-11' })
+    await api.create('events', { title: 'Haircut', date: '2026-12-11' })
+    await openApp(page)
+    await goTo(page, 'Calendar')
+    await expect(page.locator('.event-title').first()).toBeVisible()
+
+    await api.remove('events', gone.id) // the other tab deletes it
+    await page.getByLabel('Title of Dentist').fill('Dentist at 9')
+    await page.getByLabel('Title of Dentist').blur()
+
+    await failed(page)
+    await expect(page.locator('.save')).toContainText('the item no longer exists')
+    await expect(page.locator('.save').getByRole('button', { name: 'Retry' })).toHaveCount(0)
+    await page.locator('.save').getByRole('button', { name: 'Dismiss' }).click()
+    await expect(page.locator('.save')).toBeHidden()
+
+    // Another item still saves
+    await page.getByLabel('Title of Haircut').fill('Haircut at 4')
+    await page.getByLabel('Title of Haircut').blur()
+    await saved(page)
+    await expect.poll(async () => (await api.list('events')).map(e => e.title)).toEqual(['Haircut at 4'])
+  })
+})
+
 test.describe('quick add', () => {
   test('keeps the dialog open and what was typed when the item cannot be saved, then adds it', async ({ page }) => {
     await openApp(page)

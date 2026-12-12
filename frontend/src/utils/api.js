@@ -7,7 +7,11 @@ async function request(path, { method = 'GET', body } = {}) {
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined
   })
-  if (!res.ok) throw new Error(`${method} ${path} failed with HTTP ${res.status}`)
+  if (!res.ok) {
+    const error = new Error(`${method} ${path} failed with HTTP ${res.status}`)
+    error.status = res.status
+    throw error
+  }
   // The backend answers PUT and DELETE with { success: true }, which no caller needs
   return method === 'GET' || method === 'POST' ? res.json() : undefined
 }

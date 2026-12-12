@@ -32,7 +32,7 @@ const time = computed(() =>
            stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
         <path d="M12 7v6M12 17h.01" />
       </svg>
-      Couldn't save
+      Couldn't save<template v-if="saveStatus.missing">: the item no longer exists</template>
       <button v-if="saveStatus.canRetry" class="link" @click="retryFailed">Retry</button>
       <button v-else class="link" @click="dismissFailed">Dismiss</button>
     </template>

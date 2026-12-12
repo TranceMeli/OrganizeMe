@@ -119,4 +119,26 @@ describe('dismissFailed', () => {
     dismissFailed()
     expect(status.state).toBe('saved')
   })
+
+  const refused = (code) => Object.assign(new Error(`HTTP ${code}`), { status: code })
+
+  it('offers no retry when the server answered that the item is gone, and says why', async () => {
+    await expect(track('PUT /todos/1', () => Promise.reject(refused(404)), { retryable: true })).rejects.toThrow()
+    expect(status.state).toBe('error')
+    expect(status.canRetry).toBe(false)
+    expect(status.missing).toBe(true)
+    dismissFailed()
+    expect(status.missing).toBe(false)
+  })
+
+  it('offers no retry for input the server refused, but is not "missing"', async () => {
+    await expect(track('PUT /todos/1', () => Promise.reject(refused(400)), { retryable: true })).rejects.toThrow()
+    expect(status.canRetry).toBe(false)
+    expect(status.missing).toBe(false)
+  })
+
+  it('still offers a retry when the server did not answer or failed (500)', async () => {
+    await expect(track('PUT /a', () => Promise.reject(refused(500)), { retryable: true })).rejects.toThrow()
+    expect(status.canRetry).toBe(true)
+  })
 })

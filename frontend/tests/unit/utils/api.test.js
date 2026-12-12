@@ -32,6 +32,7 @@ describe('api', () => {
   it('throws on a failed read with the status in the message', async () => {
     fetch.mockReturnValue(respond({}, { ok: false, status: 500 }))
     await expect(api('/todos')).rejects.toThrow('GET /todos failed with HTTP 500')
+    await expect(api('/todos')).rejects.toMatchObject({ status: 500 })
   })
 
   it('sends a JSON body for POST and returns the created item', async () => {

@@ -38,3 +38,6 @@ playwright-report/
 test-results/
 playwright-report-production/
 dist-production/
+
+# Written by scripts/start-organizeme.ps1
+scripts/start.log

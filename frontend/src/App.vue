@@ -6,6 +6,7 @@ import DialogHost from './components/DialogHost.vue'
 import ToolsDialog from './components/ToolsDialog.vue'
 import QuickAddDialog from './components/QuickAddDialog.vue'
 import SearchDialog from './components/SearchDialog.vue'
+import ShortcutsDialog from './components/ShortcutsDialog.vue'
 import WelcomePage from './components/WelcomePage.vue'
 import SaveStatus from './components/SaveStatus.vue'
 import EmptyState from './components/EmptyState.vue'
@@ -98,7 +99,8 @@ function startDiary(ids) {
 const toolsOpen = ref(false)
 const quickOpen = ref(false)
 const searchOpen = ref(false)
-const overlayOpen = computed(() => dialog.open || toolsOpen.value || quickOpen.value || searchOpen.value)
+const shortcutsOpen = ref(false)
+const overlayOpen = computed(() => dialog.open || toolsOpen.value || quickOpen.value || searchOpen.value || shortcutsOpen.value)
 // Quick add is offered while one of the shown tools can take a quick item
 const canQuickAdd = computed(() => modules.value.some(tool => tool.quickAdd))
 
@@ -166,6 +168,13 @@ async function load() {
 // Alt plus the shortcut digit of a tool switches to it, Alt+N creates an item.
 // Ctrl+digit and Ctrl+N are taken by the browser.
 function onKeydown(e) {
+  // "?" lists the shortcuts, unless the key is meant for a text field
+  if (e.key === '?' && !e.altKey && !e.ctrlKey && !e.metaKey && !overlayOpen.value && !welcoming.value) {
+    if (e.target.closest?.('input, textarea, select, [contenteditable], .monaco-editor')) return
+    e.preventDefault()
+    shortcutsOpen.value = true
+    return
+  }
   if (!e.altKey || e.ctrlKey || e.metaKey || overlayOpen.value || welcoming.value) return
 
   const target = modules.value.find(tool => e.code === `Digit${tool.shortcut}`)
@@ -232,6 +241,9 @@ onBeforeUnmount(() => {
           <button :aria-pressed="easyRead" @click="easyRead = true">Easy-read</button>
         </div>
 
+        <button v-if="!welcoming" class="help-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"
+                aria-keyshortcuts="Shift+?" @click="shortcutsOpen = true">?</button>
+
         <div class="switch-group">
           <span class="switch-label">{{ darkMode ? 'Night' : 'Day' }}</span>
           <label class="switch">
@@ -273,12 +285,12 @@ onBeforeUnmount(() => {
                 <span class="pg-sub">{{ today }}</span>
               </div>
               <div class="pg-actions">
-                <button v-if="canQuickAdd" class="pg-act" aria-label="Quick add" aria-keyshortcuts="Alt+Q" @click="quickOpen = true">
+                <button v-if="canQuickAdd" class="pg-act" aria-label="Quick add" title="Quick add (Alt+Q)" aria-keyshortcuts="Alt+Q" @click="quickOpen = true">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
                        stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                   <span>Quick add</span>
                 </button>
-                <button class="pg-act" aria-label="Search all tools" aria-keyshortcuts="Alt+S" @click="searchOpen = true">
+                <button class="pg-act" aria-label="Search all tools" title="Search all tools (Alt+S)" aria-keyshortcuts="Alt+S" @click="searchOpen = true">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
                        stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4" /></svg>
                   <span>Search</span>
@@ -381,6 +393,7 @@ onBeforeUnmount(() => {
     <DialogHost :tool="activeModule" />
     <ToolsDialog v-if="toolsOpen" :accent="activeModule" @close="toolsOpen = false" />
     <QuickAddDialog v-if="quickOpen" :accent="activeModule" @close="quickOpen = false" />
+    <ShortcutsDialog v-if="shortcutsOpen" :accent="activeModule" @close="shortcutsOpen = false" />
     <SearchDialog v-if="searchOpen" :accent="activeModule" @close="searchOpen = false" @open="openFromSearch" />
 
   </div>
@@ -552,6 +565,15 @@ body { font-family: 'Nunito', system-ui, sans-serif; }
   background: var(--tool-notebook);
   color: var(--on-accent);
 }
+
+.help-btn {
+  width: 2rem; height: 2rem; padding: 0; cursor: pointer;
+  background: transparent; color: var(--text);
+  border: 1px solid var(--field-border); border-radius: 50%;
+  font-family: var(--font); font-size: var(--fs-body); font-weight: 700;
+}
+.help-btn:hover { background: var(--gray-card); }
+.help-btn:focus-visible { outline: 2px solid var(--tool-notebook); outline-offset: 2px; }
 
 .switch-group {
   display: flex;

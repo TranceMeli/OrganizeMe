@@ -81,7 +81,7 @@ A todo takes an optional due date. An event takes a day (today if you leave it e
 
 ### Search across tools
 
-Press `Alt` + `S`, or choose **Search all tools**. Every word you type must match, case does not matter, and what you type is plain text, not a pattern. The search covers notes, drawing and todo titles, code, events, and links with their notes and collections. Each tool shows up to six results and a line such as "and 3 more in Todos". Choosing a result opens its tool with the item selected.
+Press `Alt` + `S`, or choose **Search all tools**. The buttons show their shortcut in a tooltip, and `?` lists all shortcuts. Every word you type must match, case does not matter, and what you type is plain text, not a pattern. The search covers notes, drawing and todo titles, code, events, and links with their notes and collections. Each tool shows up to six results and a line such as "and 3 more in Todos". Choosing a result opens its tool with the item selected.
 
 ### Give a todo a due date, or take it away
 
@@ -177,6 +177,7 @@ A shortcut stays with its tool, whatever the place of its tab. A hidden tool ign
 | `Alt` + `N` | New item in the current tool (Todos: jump to the new-todo field, Links: jump to the address) |
 | `Alt` + `Q` | Quick add |
 | `Alt` + `S` | Search all tools |
+| `?` | List the shortcuts (not while you type in a text field). The **?** button in the top bar does the same |
 | `Esc` | Close the open dialog |
 
 Calendar month grid, once it has the focus:
@@ -197,6 +198,8 @@ Ctrl shortcuts are not used because browsers reserve `Ctrl` + digits and `Ctrl` 
 | Today | Open todos due today |
 | Overdue | Open todos due before today |
 
+Each filter shows how many todos it has, for example "Overdue 1". A line above the list explains the order as soon as one todo has a due date.
+
 A due chip always carries an icon and text ("Overdue, Dec 9", "Today", "Dec 20"), never only a colour. Done todos do not count as overdue.
 
 ### Calendar views
@@ -205,7 +208,7 @@ A due chip always carries an icon and text ("Overdue, Dec 9", "Today", "Dec 20")
 |---|---|
 | Month | A grid of days with a dot on days that have events |
 | Week | Seven days, each with its events in time order |
-| Agenda | The next events as a list, up to 40 |
+| Agenda | The next events as a list, up to 40, grouped by day. Today and tomorrow are named ("Today, Friday, December 11") |
 
 The chosen view is kept in the browser. Event lengths are written as in "09:00 to 10:00, 1 h", and all-day events as "All day".
 

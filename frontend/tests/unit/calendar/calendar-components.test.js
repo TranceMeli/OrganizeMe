@@ -504,7 +504,7 @@ describe('the views of the calendar', () => {
     setup(events())
     wrapper = mount(CalendarList, { global: { plugins: [pinia] } })
     const groups = wrapper.findAll('.group')
-    expect(groups.map(g => g.find('.group-head').text())).toEqual(['Friday, December 11', 'Monday, December 14', 'Wednesday, December 30'])
+    expect(groups.map(g => g.find('.group-head').text())).toEqual(['Today, Friday, December 11', 'Monday, December 14', 'Wednesday, December 30'])
     expect(groups[2].find('.when').text()).toBe('All day')
   })
 

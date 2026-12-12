@@ -88,6 +88,7 @@ curl http://localhost:3001/todos
 | `Alt` + `N` | New item in the current tool |
 | `Alt` + `Q` | Quick add a note, todo, or event |
 | `Alt` + `S` | Search all shown tools |
+| `?` | List all shortcuts |
 | `Esc` | Close a dialog |
 
 Tools added in a newer version start hidden. Open the **Tools** tab to switch them on. The [tutorial](documentation.md#tutorial-your-first-day-with-organizeme) walks through a first day with the app, and the [how-to guides](documentation.md#how-to-guides) cover single tasks such as backing up the diary.

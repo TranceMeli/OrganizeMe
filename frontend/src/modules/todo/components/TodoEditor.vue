@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useTodoStore } from '../stores/todoStore'
 import DueChip from './DueChip.vue'
 
@@ -8,6 +8,8 @@ const newTitle = ref('')
 const newDue = ref('')
 
 const filters = [['all', 'All'], ['today', 'Today'], ['overdue', 'Overdue']]
+const counts = computed(() => ({ all: store.openTodos.length, today: store.todayTodos.length, overdue: store.overdueTodos.length }))
+const hasDated = computed(() => store.openTodos.some(todo => todo.due))
 const emptyText = { all: 'No open todos', today: 'Nothing due today', overdue: 'Nothing overdue' }
 
 async function addTodo() {
@@ -51,8 +53,9 @@ async function addTodo() {
             :class="{ 'filter-overdue': id === 'overdue' && store.overdueTodos.length }"
             :aria-pressed="store.filter === id"
             @click="store.setFilter(id)"
-          >{{ id === 'overdue' && store.overdueTodos.length ? `${name} ${store.overdueTodos.length}` : name }}</button>
+          >{{ `${name} ${counts[id]}` }}</button>
         </div>
+        <p v-if="hasDated" class="sort-hint">Sorted by due date, todos without a date come last.</p>
         <div class="todo-list">
           <div
             v-for="todo in store.shownOpenTodos"
@@ -180,6 +183,7 @@ async function addTodo() {
   min-width: 0;
 }
 
+.sort-hint { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
 .filters { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .filter {

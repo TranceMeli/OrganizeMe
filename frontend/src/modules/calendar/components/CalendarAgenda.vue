@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useCalendarStore } from '../stores/calendarStore'
-import { formatDay, formatDuration, formatShortDay, formatTimeRange } from '@/utils/dates'
+import { formatDay, formatDayRelative, formatDuration, formatShortDayRelative, formatTimeRange } from '@/utils/dates'
 
 const store = useCalendarStore()
 
@@ -79,9 +79,9 @@ const more = computed(() => store.afterSelectedDay.length - upcoming.value.lengt
 
       <ul v-if="upcoming.length" class="events">
         <li v-for="event in upcoming" :key="event.id">
-          <button class="upcoming" :aria-label="`${formatDay(event.date)}${event.time ? ', ' + formatTimeRange(event.time, event.end_time) : ''}: ${event.title}`"
+          <button class="upcoming" :aria-label="`${formatDayRelative(event.date)}${event.time ? ', ' + formatTimeRange(event.time, event.end_time) : ''}: ${event.title}`"
                   @click="store.select(event.date)">
-            <span class="up-date">{{ formatShortDay(event.date) }}</span>
+            <span class="up-date">{{ formatShortDayRelative(event.date) }}</span>
             <span class="up-time">{{ event.time ? (event.end_time ? `${event.time}–${event.end_time}` : event.time) : 'All day' }}</span>
             <span class="up-title">{{ event.title }}</span>
           </button>

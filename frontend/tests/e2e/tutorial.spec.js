@@ -45,7 +45,7 @@ test('the first day tutorial works as written, and its pictures are taken', asyn
   await docShot(page, 'tutorial-3-todos')
   await page.getByRole('button', { name: /^Overdue/ }).click()
   await expect(page.locator('.todo-item:not(.done)')).toHaveCount(1)
-  await page.getByRole('button', { name: 'All', exact: true }).click()
+  await page.getByRole('button', { name: /^All \d/ }).click()
 
   // 4. An event
   await page.locator('.tab[aria-label="Calendar"]').click()

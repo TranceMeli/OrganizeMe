@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useCalendarStore } from '../stores/calendarStore'
-import { formatDay, formatTimeRange } from '@/utils/dates'
+import { formatDayRelative, formatTimeRange } from '@/utils/dates'
 
 const store = useCalendarStore()
 const LIMIT = 40
@@ -22,8 +22,8 @@ const days = computed(() => {
 
 <template>
   <div class="list-view">
-    <section v-for="group in days.groups" :key="group.date" class="group" :aria-label="formatDay(group.date)">
-      <button class="group-head" @click="store.select(group.date)">{{ formatDay(group.date) }}</button>
+    <section v-for="group in days.groups" :key="group.date" class="group" :aria-label="formatDayRelative(group.date)">
+      <button class="group-head" @click="store.select(group.date)">{{ formatDayRelative(group.date) }}</button>
       <ul class="events">
         <li v-for="event in group.events" :key="event.id" class="item">
           <span class="when">{{ formatTimeRange(event.time, event.end_time) }}</span>

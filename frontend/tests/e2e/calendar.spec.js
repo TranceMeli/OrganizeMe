@@ -326,11 +326,21 @@ test.describe('views', () => {
     await expect(page.locator('#agenda-day')).toHaveText('Saturday, December 12')
   })
 
+  test('calls today and tomorrow by name in the agenda and in the list of upcoming events', async ({ page }) => {
+    await api.create('events', { title: 'Tomorrow thing', date: '2026-12-12', note: '' })
+    await openCalendar(page)
+    await view(page, 'Agenda').click()
+    await expect(page.locator('.group-head')).toHaveText(['Today, Friday, December 11', 'Tomorrow, Saturday, December 12', 'Monday, December 14', 'Wednesday, December 30'])
+
+    await view(page, 'Month').click()
+    await expect(page.locator('.up-date').first()).toHaveText('Tomorrow, Dec 12')
+  })
+
   test('lists the agenda from the selected day on, grouped by day', async ({ page }) => {
     await openCalendar(page)
     await view(page, 'Agenda').click()
     await expect(page.locator('.group')).toHaveCount(3)
-    await expect(page.locator('.group-head').first()).toHaveText('Friday, December 11')
+    await expect(page.locator('.group-head').first()).toHaveText('Today, Friday, December 11')
     await expect(page.getByRole('button', { name: /Next (month|week)/ })).toHaveCount(0)
     await shot(page, 'calendar-agenda')
 

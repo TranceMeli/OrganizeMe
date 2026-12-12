@@ -181,7 +181,7 @@ test.describe('search', () => {
   test('shows the todo even when a filter had hidden it', async ({ page }) => {
     await openApp(page)
     await goTo(page, 'Todos')
-    await page.getByRole('button', { name: 'Overdue', exact: true }).click()
+    await page.getByRole('button', { name: /^Overdue \d/ }).click()
     await expect(page.getByText('Nothing overdue')).toBeVisible()
 
     await page.keyboard.press('Alt+s')

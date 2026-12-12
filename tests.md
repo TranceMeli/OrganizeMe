@@ -5,12 +5,12 @@ OrganizeMe is tested on four levels. Each level answers a different question, so
 | Level | Tool | Answers the question | Location | Tests |
 |---|---|---|---|---|
 | API and server | Node test runner | Does the backend store and return the right data, and does the server start and upgrade a database correctly? | `backend/test/` | 162 |
-| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 697 |
-| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 282 |
+| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 710 |
+| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 294 |
 | Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 13 |
 | Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 62 in Firefox, 62 in WebKit (1 skipped, see [Known gaps](#known-gaps)) |
 
-In total, 1,278 test runs. Last full run: December 11, 2026. No test failed.
+In total, 1,303 test runs. Last full run: December 11, 2026. No test failed.
 
 A GitHub Actions workflow is set up to run all of this on every push, see [Continuous integration](#continuous-integration).
 
@@ -86,7 +86,7 @@ The workflow could not be run on this machine, only checked for valid syntax. It
 | `utils/debounce.test.js` | 6 | Delay, latest arguments win, a separate timer per item, custom ids, failed saves are logged |
 | `utils/api.test.js` | 11 | Request paths and methods, JSON bodies, error messages, retryable and non-retryable failures |
 | `utils/date.test.js` | 3 | US date format with weekday, padding, empty values |
-| `utils/dates.test.js` | 24 | Calendar maths on plain `YYYY-MM-DD` strings: leap years, month grids, weeks, due status (overdue, today, later), durations and time ranges |
+| `utils/dates.test.js` | 26 | Calendar maths on plain `YYYY-MM-DD` strings: leap years, month grids, weeks, due status (overdue, today, later), durations and time ranges, "Today" and "Tomorrow" over a year end and a leap day |
 | `utils/search.test.js` | 8 | Every word must match, case is ignored, the query is plain text and not a pattern, HTML is stripped, snippets |
 | `utils/url.test.js` | 13 | Only `http` and `https` pass, a list of other schemes is refused, spaces, passwords, empty input, `safeHref` |
 | `config.test.js` | 3 | The backend address, its override with `VITE_API_BASE`, and its use by every request |
@@ -108,13 +108,14 @@ The workflow could not be run on this machine, only checked for valid syntax. It
 | `components/DialogHost.test.js` | 17 | Alert dialog roles, Cancel focused first, Escape, backdrop click, focus trap, focus returns, also in browsers that do not focus clicked buttons |
 | `components/ToolsDialog.test.js` | 18 | The tool list, switches, order, the "not in your book" list, starter sets, at least one tool stays on |
 | `components/WelcomePage.test.js` | 8 | The first-start page, starter sets, choosing and starting |
+| `components/ShortcutsDialog.test.js` | 5 | The shortcut list: labelled modal, one line per shown tool, hidden tools left out, quick add only when offered, closing |
 | `components/QuickAddSearch.test.js` | 21 | Quick add: kinds, fields, messages, rapid entry, focus; search: grouped results, limits, no results, opening a result |
 | `components/todo-components.test.js` | 20 | Todo editor and preview: sections, add, toggle, rename, delete, names for screen readers, progress and its edge cases |
 | `components/preview-components.test.js` | 12 | Entry preview (rich text, Markdown, badges, dates) and drawing preview |
 | `components/EntryEditor.test.js` | 20 | The real rich text editor in jsdom: toolbar, text box role, saving, bold, font size, switching entries never mixes up text, Markdown mode, mode switch |
 | `components/DrawingCanvas.test.js` | 24 | Pen and eraser strokes with a recorded canvas, colour and width, one save per burst, clear with confirmation, resizing, switching drawings |
 | `components/code-components.test.js` | 18 | Code editor with a fake Monaco (language, theme, typing, switching without saving, dispose) and the highlighted preview, including unknown languages and HTML in code |
-| `App.test.js` | 79 | Start-up, skeleton, welcome page, tabs and their order, shortcuts, empty states, server errors, night mode, easy-read, saved settings, blocked storage, resizing, narrow layout, the Tools dialog, quick add and search |
+| `App.test.js` | 84 | Start-up, skeleton, welcome page, tabs and their order, shortcuts, empty states, server errors, night mode, easy-read, saved settings, blocked storage, resizing, narrow layout, the Tools dialog, quick add and search, the shortcut help |
 | `App.overflow.test.js` | 5 | More tools than fit the book: the "+N more" tab, with made-up tools |
 | `design-rules.test.js` | 79 | Colour contrast of every token pair in day and night mode for every tool, no text below 12 px, no removed focus rings, reduced motion, reading width |
 
@@ -160,11 +161,12 @@ The coverage figure is for the unit and component tests only. The browser tests 
 | `notebook.spec.js` | 11 | First entry from the empty state, autosave and reload, saved time, rename, switching entries without mixing content, toolbar formatting, Markdown preview, mode switch, numbering |
 | `drawing.spec.js` | 11 | Tools, pen and eraser on a real canvas, chosen colour, saved PNG, reload, clear with confirmation, new and delete |
 | `todos.spec.js` | 12 | Sections, progress, add with Enter and the plus button, blank todos, check off and back, rename, delete with confirmation, all done |
-| `todos-due.spec.js` | 11 | Due dates: add with a date, order, overdue and today marked with icon and text, the All, Today and Overdue filters, clearing a date, axe scan in day, night and narrow |
+| `todos-due.spec.js` | 13 | Due dates: add with a date, order, overdue and today marked with icon and text, the All, Today and Overdue filters, clearing a date, axe scan in day, night and narrow |
 | `code.spec.js` | 10 | Snippet in Monaco, highlighted preview, typing is saved, rename, language, new snippet, switching without mixing, delete |
-| `calendar.spec.js` | 38 | Adding events, the month grid with the keyboard, all-day and timed events, end times and durations, week and agenda views and the saved choice, 29 days in February, "today" in four time zones (Auckland, Los Angeles, Kiritimati, Pago Pago), narrow screen |
+| `calendar.spec.js` | 39 | Adding events, the month grid with the keyboard, all-day and timed events, end times and durations, week and agenda views and the saved choice, 29 days in February, "today" in four time zones (Auckland, Los Angeles, Kiritimati, Pago Pago), narrow screen |
 | `links.spec.js` | 26 | Saving into collections, links open in a new tab without access to the book, the live address check, `javascript:`, `data:`, `file:` and `vbscript:` are not saved (also not by the server), a bad address already in the data is plain text, a note stays text, no request to other hosts, search, narrow, night, axe scan |
 | `tutorial.spec.js` | 1 | The first-day tutorial from [documentation.md](documentation.md#tutorial-your-first-day-with-organizeme), step by step: starter set, note, todos with dates, event, quick add, search, adding a tool. It also takes the pictures the tutorial shows (`docs/screenshots/tutorial-*.png`) |
+| `shortcuts.spec.js` | 9 | The shortcut list: opens with the button and with `?`, follows the shown tools, does not take the `?` from a text field, focus comes back, tooltips on quick add and search, axe scan in day, night and narrow |
 | `quick-search.spec.js` | 28 | Quick add of a note, todo, and event, rapid entry, search across tools and opening a result, narrow screen, axe scan in day, night and narrow |
 | `tools.spec.js` | 28 | Only the saved tools show, in the saved order; settings are requested before data and a hidden tool's data is not; a hidden tool keeps its data and returns with it; unknown ids and damaged saved settings are handled; shortcuts keep their digit; the Tools dialog opens, closes with Escape, traps the keyboard, hides and shows tools, reorders with the keyboard, locks the last tool, applies a starter set; night mode and the narrow bottom sheet |
 | `welcome.spec.js` | 13 | The first-start page for an empty diary, starter sets, it is not shown twice, existing diaries and a server error skip it, narrow screen, keyboard only, axe scan |

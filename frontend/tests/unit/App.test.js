@@ -808,3 +808,63 @@ describe('quick add and search', () => {
     expect(wrapper.find('.sd-panel').exists()).toBe(false)
   })
 })
+
+describe('keyboard shortcut help', () => {
+  const key = (init, target = document) =>
+    target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }))
+  const help = (wrapper) => wrapper.find('[aria-label="Keyboard shortcuts"]')
+
+  it('shows the shortcut in the tooltip of quick add and search, and has a help button', async () => {
+    const wrapper = await mountApp()
+    expect(wrapper.find('[aria-label="Quick add"]').attributes('title')).toBe('Quick add (Alt+Q)')
+    expect(wrapper.find('[aria-label="Search all tools"]').attributes('title')).toBe('Search all tools (Alt+S)')
+    expect(help(wrapper).attributes('title')).toBe('Keyboard shortcuts (?)')
+  })
+
+  it('opens the list with the help button and with the question mark, and closes it again', async () => {
+    const wrapper = await mountApp()
+    await help(wrapper).trigger('click')
+    expect(wrapper.find('.kd-panel').exists()).toBe(true)
+    await wrapper.find('.kd-close').trigger('click')
+    expect(wrapper.find('.kd-panel').exists()).toBe(false)
+
+    key({ key: '?', shiftKey: true })
+    await flushPromises()
+    expect(wrapper.find('.kd-panel').exists()).toBe(true)
+  })
+
+  it('does not take the question mark away from a text field', async () => {
+    const wrapper = await mountApp()
+    const input = document.createElement('input')
+    document.body.appendChild(input)
+    input.focus()
+    key({ key: '?', shiftKey: true }, input)
+    await flushPromises()
+    expect(wrapper.find('.kd-panel').exists()).toBe(false)
+    input.remove()
+  })
+
+  it('ignores the question mark with Ctrl, Alt or Meta, and while another dialog is open', async () => {
+    const wrapper = await mountApp()
+    key({ key: '?', ctrlKey: true })
+    key({ key: '?', altKey: true })
+    key({ key: '?', metaKey: true })
+    await flushPromises()
+    expect(wrapper.find('.kd-panel').exists()).toBe(false)
+
+    await wrapper.find('[aria-label="Search all tools"]').trigger('click')
+    key({ key: '?', shiftKey: true })
+    await flushPromises()
+    expect(wrapper.find('.kd-panel').exists()).toBe(false)
+  })
+
+  it('keeps the other shortcuts off while the list is open', async () => {
+    const wrapper = await mountApp()
+    await help(wrapper).trigger('click')
+    press('Digit3')
+    press('KeyQ')
+    await flushPromises()
+    expect(wrapper.find('.book').attributes('data-tool')).toBe('notebook')
+    expect(wrapper.find('.qa-panel').exists()).toBe(false)
+  })
+})

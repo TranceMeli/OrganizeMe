@@ -158,3 +158,25 @@ describe('durations', () => {
     expect(formatTimeRange(null, null)).toBe('All day')
   })
 })
+
+describe('today and tomorrow', () => {
+  it('names today and tomorrow, and nothing else', async () => {
+    const { relativeDay } = await import('@/utils/dates')
+    expect(relativeDay('2026-12-11', '2026-12-11')).toBe('Today')
+    expect(relativeDay('2026-12-12', '2026-12-11')).toBe('Tomorrow')
+    expect(relativeDay('2026-12-10', '2026-12-11')).toBe('')
+    expect(relativeDay('2026-12-13', '2026-12-11')).toBe('')
+    expect(relativeDay('2027-01-01', '2026-12-31')).toBe('Tomorrow') // over a year end
+    expect(relativeDay('2024-02-29', '2024-02-28')).toBe('Tomorrow') // a leap day
+  })
+
+  it('puts the name before the day, in the long and the short form', async () => {
+    const { formatDayRelative, formatShortDayRelative } = await import('@/utils/dates')
+    expect(formatDayRelative('2026-12-11', '2026-12-11')).toBe('Today, Friday, December 11')
+    expect(formatDayRelative('2026-12-12', '2026-12-11')).toBe('Tomorrow, Saturday, December 12')
+    expect(formatDayRelative('2026-12-14', '2026-12-11')).toBe('Monday, December 14')
+    expect(formatShortDayRelative('2026-12-11', '2026-12-11')).toBe('Today, Dec 11')
+    expect(formatShortDayRelative('2026-12-12', '2026-12-11')).toBe('Tomorrow, Dec 12')
+    expect(formatShortDayRelative('2026-12-14', '2026-12-11')).toBe('Mon, Dec 14')
+  })
+})

@@ -109,6 +109,25 @@ export function dueStatus(due, today = todayIso()) {
   return due === today ? 'today' : 'later'
 }
 
+/** "Today", "Tomorrow", or "" for any other day. */
+export function relativeDay(iso, today = todayIso()) {
+  if (iso === today) return 'Today'
+  return iso === addDays(today, 1) ? 'Tomorrow' : ''
+}
+
+/** "Today, Friday, December 11" for today and tomorrow, otherwise "Friday, December 11". */
+export function formatDayRelative(iso, today = todayIso()) {
+  const rel = relativeDay(iso, today)
+  return rel ? `${rel}, ${formatDay(iso)}` : formatDay(iso)
+}
+
+/** "Today, Dec 11" for today and tomorrow, otherwise "Fri, Dec 11". */
+export function formatShortDayRelative(iso, today = todayIso()) {
+  const rel = relativeDay(iso, today)
+  if (!rel) return formatShortDay(iso)
+  return `${rel}, ${formatShortDay(iso).split(', ')[1]}`
+}
+
 const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 
 /** "1 h", "45 min", "1 h 30 min" for two times on the same day. */

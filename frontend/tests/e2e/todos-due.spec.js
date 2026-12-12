@@ -73,17 +73,35 @@ test.describe('todo due dates', () => {
 
     await page.getByRole('button', { name: 'Overdue 1' }).click()
     expect(await titles(page)).toEqual(['Late'])
-    await page.getByRole('button', { name: 'Today', exact: true }).click()
+    await page.getByRole('button', { name: /^Today \d/ }).click()
     expect(await titles(page)).toEqual(['Now'])
-    await expect(page.getByRole('button', { name: 'Today', exact: true })).toHaveAttribute('aria-pressed', 'true')
-    await page.getByRole('button', { name: 'All', exact: true }).click()
+    await expect(page.getByRole('button', { name: /^Today \d/ })).toHaveAttribute('aria-pressed', 'true')
+    await page.getByRole('button', { name: /^All \d/ }).click()
     expect(await titles(page)).toHaveLength(3)
+  })
+
+  test('shows how many todos each filter has, and explains the order', async ({ page }) => {
+    await make('Someday')
+    await make('Later', '2026-12-20')
+    await make('Late', '2026-12-01')
+    await make('Now', '2026-12-11')
+    await openTodos(page)
+
+    await expect(page.locator('.filter')).toHaveText(['All 4', 'Today 1', 'Overdue 1'])
+    await expect(page.locator('.sort-hint')).toHaveText('Sorted by due date, todos without a date come last.')
+  })
+
+  test('shows no sort hint while no todo has a due date', async ({ page }) => {
+    await make('Someday')
+    await openTodos(page)
+    await expect(page.locator('.filter')).toHaveText(['All 1', 'Today 0', 'Overdue 0'])
+    await expect(page.locator('.sort-hint')).toHaveCount(0)
   })
 
   test('says so when a filter has nothing to show', async ({ page }) => {
     await make('Someday')
     await openTodos(page)
-    await page.getByRole('button', { name: 'Overdue', exact: true }).click()
+    await page.getByRole('button', { name: /^Overdue \d/ }).click()
     await expect(page.getByText('Nothing overdue')).toBeVisible()
   })
 

@@ -153,11 +153,11 @@ describe('TodoEditor with due dates', () => {
     expect(wrapper.find('.new-input').element.value).toBe('')
   })
 
-  it('filters the list, marks the chosen filter, and shows how many are overdue', async () => {
+  it('filters the list, marks the chosen filter, and shows how many each filter has', async () => {
     setup([t('none'), t('over', '2026-12-01'), t('today', '2026-12-11')])
     mountEditor()
     const buttons = wrapper.findAll('.filter')
-    expect(buttons.map(b => b.text())).toEqual(['All', 'Today', 'Overdue 1'])
+    expect(buttons.map(b => b.text())).toEqual(['All 3', 'Today 1', 'Overdue 1'])
     expect(buttons[0].attributes('aria-pressed')).toBe('true')
 
     await buttons[2].trigger('click')
@@ -176,10 +176,22 @@ describe('TodoEditor with due dates', () => {
     expect(wrapper.text()).toContain('Nothing due today')
   })
 
-  it('does not show a count on Overdue when nothing is overdue', () => {
+  it('counts only open todos, and shows a zero where nothing matches', () => {
+    setup([t('none'), { ...t('done', '2026-12-01'), done: 1 }])
+    mountEditor()
+    expect(wrapper.findAll('.filter').map(b => b.text())).toEqual(['All 1', 'Today 0', 'Overdue 0'])
+    expect(wrapper.find('.filter-overdue').exists()).toBe(false)
+  })
+
+  it('explains the order once a todo has a due date, and not before', () => {
     setup([t('none')])
     mountEditor()
-    expect(wrapper.findAll('.filter')[2].text()).toBe('Overdue')
+    expect(wrapper.find('.sort-hint').exists()).toBe(false)
+    wrapper.unmount()
+
+    setup([t('none'), t('dated', '2026-12-20')])
+    mountEditor()
+    expect(wrapper.find('.sort-hint').text()).toBe('Sorted by due date, todos without a date come last.')
   })
 
   it('still lists done todos without a date field', () => {

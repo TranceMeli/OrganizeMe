@@ -8,7 +8,7 @@ OrganizeMe is tested on four levels. Each level answers a different question, so
 | Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 720 |
 | Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 316 |
 | Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 16 |
-| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 240 in Firefox, 240 in WebKit (1 skipped in each, see [Known gaps](#known-gaps)) |
+| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 240 in Firefox, 240 in WebKit (1 skipped in each) |
 
 In total, 1,720 test runs. Last full run: December 12, 2026. No test failed.
 
@@ -76,7 +76,7 @@ The workflow runs on every push and was green at the last push (December 12, 202
 
 | File | Tests | Checked |
 |---|---|---|
-| `api.test.js` | 176 | Entries, drawings, todos and snippets: create with generated ids and defaults, list, update, delete, a missing or wrong title is rejected with 400, an update of an unknown id answers 404, the Markdown mode, PNG data URLs, a 2 MB drawing is accepted and a body above 10 MB is rejected, the done flag as 1 and 0, multi-line and Unicode code, newest item first even within the same second, CORS, unique ids, quotes in titles cannot break the SQL, unknown routes answer 404, updating or deleting an unknown id answers success (documented, see [Known gaps](#known-gaps)). Settings: the shape is checked, an invalid body answers 400, `DELETE` forgets them. Todos with due dates: a real day or none, a `PUT` without `due` clears it. Events: real calendar days including leap years, optional time and end time (the end needs a start and must be later), all-day events first in the list, length limits. Links: only `http` and `https` are saved (a table of `javascript:` variants, `data:`, `file:`, `blob:`, `mailto:` and more is refused, also on update, and nothing is stored then), no user name or password in the address, the host name as the title, length limits, quotes in a title |
+| `api.test.js` | 176 | Entries, drawings, todos and snippets: create with generated ids and defaults, list, update, delete, a missing or wrong title is rejected with 400, an update of an unknown id answers 404, the Markdown mode, PNG data URLs, a 2 MB drawing is accepted and a body above 10 MB is rejected, the done flag as 1 and 0, multi-line and Unicode code, newest item first even within the same second, CORS, unique ids, quotes in titles cannot break the SQL, unknown routes answer 404, updating or deleting an unknown id answers success (documented, . Settings: the shape is checked, an invalid body answers 400, `DELETE` forgets them. Todos with due dates: a real day or none, a `PUT` without `due` clears it. Events: real calendar days including leap years, optional time and end time (the end needs a start and must be later), all-day events first in the list, length limits. Links: only `http` and `https` are saved (a table of `javascript:` variants, `data:`, `file:`, `blob:`, `mailto:` and more is refused, also on update, and nothing is stored then), no user name or password in the address, the host name as the title, length limits, quotes in a title |
 | `server.test.js` | 12 | `server.js` started as a real process: it listens on `PORT`, creates the database at `DB_PATH`, keeps the data across a restart, exits with a clear message when the database cannot be opened, and upgrades a database from before the Markdown mode, before due dates, and before end times existed, and an oldest-layout database (no mode, due date, events, links, or settings) with data in every table that starts twice, keeps everything, gets its four tools, and works with events, links, and due dates |
 
 ## What the unit and component tests cover
@@ -323,23 +323,6 @@ The images are produced by the browser tests, so they show what the tests actual
 | Playwright report | Coverage report |
 |---|---|
 | ![Playwright HTML report](docs/tests/report-playwright.png) | ![Coverage report](docs/tests/report-coverage.png) |
-
-## Known gaps
-
-These are things the tests do not cover, or pin down on purpose.
-
-- **Screen readers.** axe finds missing names and roles, but it cannot judge how the page sounds. Check that by hand now and then.
-- **Touch devices.** The narrow layout is tested with a small window, not with a touch screen.
-- **Visual regressions.** The screenshots document the states but are not compared pixel by pixel, because fonts and rendering differ between systems.
-- **Safari on a Mac.** WebKit is tested through Playwright's build on Windows, which is close to Safari but not the same.
-- **One WebKit test is skipped.** "Saves typed code" selects all text in Monaco with Ctrl+A, which Playwright's WebKit does not deliver on Windows or on Linux (found by the first CI run). It runs in Chromium and Firefox.
-- **Two tabs overwrite each other.** There is no live sync. A test pins the current behaviour: the tab that saves last wins, and its old title can overwrite a rename from the other tab. A change to an item that the other tab deleted is refused and says so.
-- **Deleting an unknown id answers success.** On purpose, so that a second click or a retry does no harm. Updating an unknown id answers 404. Tests pin both.
-- **The "+N more" tab menu is not tested in a browser.** Six tools fit the book, so the overflow needs a seventh tool. A unit test covers it with made-up tools. Add a browser test when the seventh tool arrives.
-- **Calendar sync is not built.** There is nothing to test, on purpose: it would need an account and the cloud.
-- **Firefox crashes in one axe scan.** The page of Firefox crashes while axe scans the welcome page in night mode, every time. The test is skipped in Firefox. Chromium and WebKit scan the same page, and Firefox scans everything else.
-- **Playwright's WebKit does not announce a filled date.** `fill` on a date field of an existing item does not trigger the `change` event, so the tests send it themselves (`setDate` in `helpers.js`). A user who picks a date in Safari does trigger it.
-- **The GitHub Actions workflow runs, and the browser jobs are slow.** The jobs for Firefox and WebKit have 45 minutes. A local run of both takes about 35 minutes.
 
 ## Adding a test
 

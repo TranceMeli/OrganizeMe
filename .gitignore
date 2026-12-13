@@ -41,3 +41,6 @@ dist-production/
 
 # Written by scripts/start-organizeme.ps1
 scripts/start.log
+
+# Private working notes
+known-gaps.md

@@ -12,6 +12,7 @@ import SaveStatus from './components/SaveStatus.vue'
 import EmptyState from './components/EmptyState.vue'
 import PageSkeleton from './components/PageSkeleton.vue'
 import { dialog } from './composables/useDialog'
+import { SPLIT, getSplit, setSplit } from './composables/useLayoutPrefs'
 
 const settings = useSettingsStore()
 
@@ -69,8 +70,11 @@ const headings = computed(() => current.value.headings(current.value.store))
 
 // The book takes the colour of the active tool. Which tools exist is the registry's business,
 // so the colour comes from tokens named after the tool id instead of from a rule per tool.
+// The share of the left page. The welcome page and the narrow layout always use half and half.
+const split = computed(() => getSplit(activeModule.value))
 const bookStyle = computed(() => ({
   '--tool': `var(--tool-${activeModule.value})`,
+  '--split-n': narrow.value || welcoming.value ? SPLIT.start : split.value,
   '--tool-strong': `var(--tool-${activeModule.value}-hover)`,
   ...(narrow.value ? {} : { width: bookW.value + 'px', height: bookH.value + 'px' })
 }))
@@ -119,6 +123,32 @@ function fitToStage() {
   if (!el) return
   bookW.value = Math.max(MIN_W, Math.min(2600, el.clientWidth - 132))
   bookH.value = Math.max(MIN_H, el.clientHeight - 40)
+}
+
+// The divider between the two pages: drag it, or use the arrow keys when it has the focus
+const spreadRef = ref(null)
+const KEY_STEP = 0.02
+let splitDrag = false
+
+function splitFromPointer(e) {
+  const box = spreadRef.value.getBoundingClientRect()
+  setSplit(activeModule.value, (e.clientX - box.left) / box.width)
+}
+function splitDown(e) {
+  splitDrag = true
+  resizing.value = true
+  e.currentTarget.setPointerCapture(e.pointerId)
+  splitFromPointer(e)
+}
+function splitMove(e) { if (splitDrag) splitFromPointer(e) }
+function splitUp() { splitDrag = false; resizing.value = false }
+function splitKey(e) {
+  const tool = activeModule.value
+  const step = e.shiftKey ? KEY_STEP * 5 : KEY_STEP
+  const next = { ArrowLeft: split.value - step, ArrowRight: split.value + step, Home: SPLIT.min, End: SPLIT.max, Enter: SPLIT.start }[e.key]
+  if (next === undefined) return
+  e.preventDefault()
+  setSplit(tool, next)
 }
 
 let drag = null
@@ -278,7 +308,7 @@ onBeforeUnmount(() => {
 
         <WelcomePage v-if="welcoming" @start="startDiary" />
 
-        <div v-else class="spread">
+        <div v-else ref="spreadRef" class="spread">
           <section class="pg" v-show="!narrow || page === 'write'">
             <header class="pg-head">
               <div>
@@ -320,6 +350,25 @@ onBeforeUnmount(() => {
               <component :is="current.right" v-if="current.store.loaded && !showEmpty" />
             </div>
           </section>
+
+          <div
+            v-if="!narrow"
+            class="divider"
+            role="separator"
+            aria-orientation="vertical"
+            tabindex="0"
+            aria-label="Resize the two pages"
+            title="Drag to resize the pages, double-click to reset"
+            :aria-valuenow="Math.round(split * 100)"
+            :aria-valuemin="Math.round(SPLIT.min * 100)"
+            :aria-valuemax="Math.round(SPLIT.max * 100)"
+            @pointerdown="splitDown"
+            @pointermove="splitMove"
+            @pointerup="splitUp"
+            @pointercancel="splitUp"
+            @keydown="splitKey"
+            @dblclick="setSplit(activeModule, SPLIT.start)"
+          ></div>
         </div>
 
         <div class="edge"></div>

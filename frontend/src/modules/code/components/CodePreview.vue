@@ -27,6 +27,7 @@ const highlightedCode = computed(() => {
   <div class="preview-wrapper">
 
     <ItemList
+      name="code"
       :items="store.snippets"
       :active-id="store.activeId"
       @select="store.setActive"

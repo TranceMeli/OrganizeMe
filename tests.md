@@ -5,12 +5,12 @@ OrganizeMe is tested on four levels. Each level answers a different question, so
 | Level | Tool | Answers the question | Location | Tests |
 |---|---|---|---|---|
 | API and server | Node test runner | Does the backend store and return the right data, and does the server start and upgrade a database correctly? | `backend/test/` | 188 |
-| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 724 |
-| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 316 |
+| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 736 |
+| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 334 |
 | Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 16 |
-| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 240 in Firefox, 240 in WebKit (1 skipped in each) |
+| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 258 in Firefox, 258 in WebKit (1 skipped in each) |
 
-In total, 1,724 test runs. Last full run: December 15, 2026. No test failed.
+In total, 1,790 test runs. Last full run: December 15, 2026. No test failed.
 
 A GitHub Actions workflow is set up to run all of this on every push, see [Continuous integration](#continuous-integration).
 
@@ -105,7 +105,8 @@ The workflow runs on every push and was green at the last push (December 12, 202
 | `calendar/calendarStore.test.js` | 32 | Events by day, the three views and their paging, end times (an end before the start is refused), the saved view |
 | `calendar/calendar-components.test.js` | 53 | Month grid with arrow keys and roving focus, week view, agenda list, add form, event fields, names for screen readers |
 | `links/links.test.js` | 24 | Link store, grouping by collection, the form with its live address check, links open with `rel="noopener noreferrer"`, a bad address in the data is shown as text and never as a link, HTML in a note stays text |
-| `components/simple-components.test.js` | 15 | Page actions, item list, empty state, loading skeleton |
+| `composables/useLayoutPrefs.test.js` | 9 | The share of the left page and the height of the list: defaults, per tool, limits, reset, saved and read again, damaged values |
+| `components/simple-components.test.js` | 18 | Page actions, item list (with its resize handle), empty state, loading skeleton |
 | `components/SaveStatus.test.js` | 7 | Live region, every state in words and icon, Retry and Dismiss |
 | `components/DialogHost.test.js` | 17 | Alert dialog roles, Cancel focused first, Escape, backdrop click, focus trap, focus returns, also in browsers that do not focus clicked buttons |
 | `components/ToolsDialog.test.js` | 18 | The tool list, switches, order, the "not in your book" list, starter sets, at least one tool stays on |
@@ -174,6 +175,7 @@ The coverage figure is for the unit and component tests only. The browser tests 
 | `quick-search.spec.js` | 28 | Quick add of a note, todo, and event, rapid entry, search across tools and opening a result, narrow screen, axe scan in day, night and narrow |
 | `tools.spec.js` | 28 | Only the saved tools show, in the saved order; settings are requested before data and a hidden tool's data is not; a hidden tool keeps its data and returns with it; unknown ids and damaged saved settings are handled; shortcuts keep their digit; the Tools dialog opens, closes with Escape, traps the keyboard, hides and shows tools, reorders with the keyboard, locks the last tool, applies a starter set; night mode and the narrow bottom sheet |
 | `welcome.spec.js` | 13 | The first-start page for an empty diary, starter sets, it is not shown twice, existing diaries and a server error skip it, narrow screen, keyboard only, axe scan |
+| `resize.spec.js` | 18 | The handle between the pages (drag, 30 to 70 percent, arrow keys, Home, End, Enter, double click, kept per tool after a reload, damaged value ignored, none on a narrow screen) and the handle of the list (drag, limits, arrow keys, reset, kept after a reload, a separate size per tool), axe scan with both handles in day and night mode. Runs in all three browsers |
 | `layout.spec.js` | 30 | Tabs and shortcuts, tooltips, night mode and its persistence, easy-read font, resizing and its limits, narrow layout, no sideways scrolling from 420 to 1920 px |
 | `states.spec.js` | 18 | Loading skeleton, three empty states, server error and Try again, failed save and Retry, Dismiss, slow save, the confirmation dialog |
 | `accessibility.spec.js` | 34 | axe scan of every tool in both modes plus dialog, empty state, narrow layout and error banner, keyboard operation, focus rings, names, live region, reduced motion |
@@ -200,12 +202,12 @@ The scan uses [axe-core](https://github.com/dequelabs/axe-core) with the rule se
 
 ### Other browsers
 
-Firefox and WebKit run the specs that exercise the app itself: notebook, drawing, todos, todos with due dates, code, states, calendar, links, quick add and search, the Tools dialog, the welcome page, the shortcut list, the failure cases, and the markup safety checks. The layout measurements, the robustness checks, the tutorial pictures, and `accessibility.spec.js` use Chromium tooling or Chromium-specific numbers and stay in Chromium. The axe scans inside the other specs run in all three browsers.
+Firefox and WebKit run the specs that exercise the app itself: notebook, drawing, todos, todos with due dates, code, states, calendar, links, quick add and search, the Tools dialog, the welcome page, the shortcut list, the failure cases, the markup safety checks, and the resize handles. The layout measurements, the robustness checks, the tutorial pictures, and `accessibility.spec.js` use Chromium tooling or Chromium-specific numbers and stay in Chromium. The axe scans inside the other specs run in all three browsers.
 
 | Browser | Tests | Result |
 |---|---|---|
-| Firefox | 240 | 239 passed, 1 skipped |
-| WebKit | 240 | 239 passed, 1 skipped |
+| Firefox | 258 | 257 passed, 1 skipped |
+| WebKit | 258 | 257 passed, 1 skipped |
 
 ## Problems the tests found
 

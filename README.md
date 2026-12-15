@@ -22,7 +22,7 @@ OrganizeMe is a personal digital diary that runs on your own computer. Notes, dr
 - **Links:** web addresses in collections. Only `http` and `https` are accepted, links open in a new tab, and nothing is loaded from the linked sites.
 - **Quick add and search:** add a note, todo, or event from any tool (`Alt` + `Q`) and search every tool you show (`Alt` + `S`).
 - **Autosave with feedback:** a status next to each page title shows "Saving…", "Saved 7:47 PM", or "Couldn't save" with a retry button.
-- **Day and night mode**, a choice between handwriting (Caveat) and an easy-read font, and a book that fills the window and can be resized. The title and these switches sit on the leather cover. On screens narrower than 900 px it shows one page at a time.
+- **Day and night mode**, a choice between handwriting (Caveat) and an easy-read font, and a book that fills the window and can be resized. You can also move the binding between the two pages and give the list of items more or less room, by mouse or keyboard. The title and these switches sit on the leather cover. On screens narrower than 900 px it shows one page at a time.
 - **Accessible:** WCAG AA contrast in day and night mode, names for screen readers, visible focus, and an automatic axe scan in the test suite.
 
 | Notebook, night | Todos |

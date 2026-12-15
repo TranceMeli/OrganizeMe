@@ -10,6 +10,7 @@ const store = useDrawingStore()
   <div class="preview-wrapper">
 
     <ItemList
+      name="drawing"
       :items="store.drawings"
       :active-id="store.activeId"
       @select="store.setActive"

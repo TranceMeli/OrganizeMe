@@ -66,6 +66,34 @@ describe('ItemList', () => {
     expect(active).toEqual([false, true, false])
   })
 
+  it('has a handle on its corner that is a separator the keyboard can reach', () => {
+    const wrapper = mount(ItemList, { props: { items, activeId: '1', name: 'notebook' } })
+    const grip = wrapper.find('.list-grip')
+    expect(grip.attributes('role')).toBe('separator')
+    expect(grip.attributes('aria-orientation')).toBe('horizontal')
+    expect(grip.attributes('tabindex')).toBe('0')
+    expect(grip.attributes('aria-label')).toBe('Resize the list')
+    expect(grip.attributes('aria-valuenow')).toBeDefined()
+  })
+
+  it('takes the height from the arrow keys and gives the automatic height back with Enter', async () => {
+    const wrapper = mount(ItemList, { props: { items, activeId: '1', name: 'notebook' } })
+    const grip = wrapper.find('.list-grip')
+
+    await grip.trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.find('.list-wrap').classes()).toContain('sized')
+    expect(wrapper.find('.list-wrap').attributes('style')).toContain('height')
+
+    await grip.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.find('.list-wrap').classes()).not.toContain('sized')
+  })
+
+  it('does not take a key it has no use for', async () => {
+    const wrapper = mount(ItemList, { props: { items, activeId: '1', name: 'drawing' } })
+    await wrapper.find('.list-grip').trigger('keydown', { key: 'a' })
+    expect(wrapper.find('.list-wrap').classes()).not.toContain('sized')
+  })
+
   it('emits the id of the clicked item', async () => {
     const wrapper = mount(ItemList, { props: { items, activeId: '1' } })
     await wrapper.findAll('.item')[2].trigger('click')

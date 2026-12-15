@@ -71,6 +71,10 @@ In the Tools dialog, move a tool up or down with the buttons next to it. They wo
 
 Starter sets switch on several tools at once. You see them on the welcome page and in the Tools dialog: **Writer** (Notebook, Drawing), **Planner** (Todos, Calendar, Notebook), **Developer** (Code, Todos, Notebook), and **Everything**. A set replaces the current choice, and no data is deleted.
 
+### Give the pages and the list more room
+
+The binding between the two pages is a handle. Drag it to the left or right, or focus it with `Tab` and use the arrow keys (the left page grows and shrinks by 2 percent per press, 10 percent with `Shift`). `Home` and `End` go to the limits of 30 and 70 percent, and `Enter` or a double click goes back to half and half. The list of items on the right page has a handle on its bottom right corner for the height: drag it, or use `↑` and `↓`, `Home`, `End`, and `Enter` to reset. Each tool remembers its own choice in this browser. On a narrow screen, where one page shows at a time, there is no handle.
+
 ### Add an item from any tool
 
 1. Press `Alt` + `Q`, or choose **Quick add** in the header of the left page.
@@ -187,6 +191,14 @@ Calendar month grid, once it has the focus:
 | Arrow keys | Move by a day or a week |
 | `Home`, `End` | First or last day of that week |
 | `PageUp`, `PageDown` | Previous or next month |
+
+The handles between the pages and under the list of items, once they have the focus:
+
+| Keys | Action |
+|---|---|
+| `←`, `→` (pages), `↑`, `↓` (list) | Move by a small step. `Shift` makes the step of the pages five times bigger |
+| `Home`, `End` | The smallest or the largest size |
+| `Enter` | Back to the automatic size |
 
 Ctrl shortcuts are not used because browsers reserve `Ctrl` + digits and `Ctrl` + `N`. While a dialog is open, the shortcuts are off.
 
@@ -339,7 +351,7 @@ OrganizeMe/
     └── src/
         ├── App.vue         Book layout, tabs, shortcuts, design tokens
         ├── components/     Shared UI: dialogs, save status, item list, empty state
-        ├── composables/    Save status and dialog state
+        ├── composables/    Save status, dialog state, focus trap, size of pages and lists
         ├── modules/        One folder per tool: components, services, stores, manifest
         │   └── registry.js The list of tools and starter sets
         ├── stores/         Settings (which tools are shown)
@@ -386,6 +398,10 @@ A note is shown as HTML, so that bold text, lists, tables, and links appear as w
 ### Why the title and the switches sit on the cover
 
 The title and the switches (handwriting or easy-read, shortcuts, day or night) are part of the book, on the leather above the pages. This gives the pages the full height and lets the book use the whole width of the window: it is as wide as the window minus the space for the tabs, and no longer stops at 1500 px. Everything on the cover uses a light colour (`--on-cover`) because the leather is dark brown. The title has more than 7:1 contrast, which is the level for the best readability, and the focus ring on the cover is light as well, because the usual brown ring would disappear on brown. Tests check both, see [Design rules as tests](tests.md#design-rules-as-tests).
+
+### Why the sizes are remembered in the browser
+
+The share of the left page and the height of the list are about the screen of one computer, like the size of the book. So they are stored in the browser (`organizeme-layout` in local storage), not in the diary database, and a backup of the diary does not carry them to another screen. Each tool has its own values, because a drawing and a note need different room. A stored value that makes no sense is ignored, and the book starts at half and half. See [Resizing](tests.md#what-the-browser-tests-cover) in the tests.
 
 ### Why the design rules are tests
 

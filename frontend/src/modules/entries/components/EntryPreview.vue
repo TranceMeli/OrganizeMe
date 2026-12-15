@@ -22,6 +22,7 @@ const renderedContent = computed(() => {
   <div class="preview-wrapper">
 
     <ItemList
+      name="notebook"
       :items="store.entries"
       :active-id="store.activeId"
       @select="store.setActive"

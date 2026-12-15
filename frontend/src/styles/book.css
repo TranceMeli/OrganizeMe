@@ -44,7 +44,8 @@
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  /* --split-n is the share of the left page, set on the book from the divider */
+  grid-template-columns: minmax(0, calc(var(--split-n, 0.5) * 100%)) minmax(0, 1fr);
   position: relative;
   overflow: hidden;
   background: var(--gray-bg);
@@ -56,7 +57,7 @@
 .spread::after {
   content: '';
   position: absolute;
-  left: 50%;
+  left: calc(var(--split-n, 0.5) * 100%);
   top: 0;
   bottom: 0;
   width: 14px;
@@ -66,6 +67,33 @@
   border-right: 1px solid var(--gray-border);
   pointer-events: none;
 }
+
+/* The handle on the binding. The hit area is wider than the line that shows it. */
+.divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--split-n, 0.5) * 100%);
+  width: 22px;
+  margin-left: -11px;
+  cursor: col-resize;
+  touch-action: none;
+  z-index: 3;
+}
+.divider::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 56px;
+  margin: -28px 0 0 -2px;
+  border-radius: 2px;
+  background: var(--field-border);
+  opacity: 0.55;
+}
+.divider:hover::before,
+.divider:focus-visible::before { background: var(--tool); opacity: 1; }
 
 /* Page stack on the right edge, where the tabs are attached */
 .edge {
@@ -84,7 +112,7 @@
 
 .ribbon {
   position: absolute;
-  left: calc(50% + 4px);
+  left: calc(18px + (100% - 44px) * var(--split-n, 0.5) + 8px);
   margin-left: -6px;
   top: calc(14px + var(--bar-h));
   width: 12px;

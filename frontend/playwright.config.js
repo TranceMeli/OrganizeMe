@@ -14,7 +14,7 @@ const channel = process.env.PW_CHANNEL || undefined
 
 // The tools and their features. The axe scan, the layout measurements, the robustness checks and the
 // tutorial pictures stay in Chromium.
-const CORE_SPECS = /(notebook|drawing|todos|todos-due|code|states|calendar|links|quick-search|tools|welcome|shortcuts|failures|html-safety)\.spec\.js/
+const CORE_SPECS = /(notebook|drawing|todos|todos-due|code|states|calendar|links|quick-search|tools|welcome|shortcuts|failures|html-safety|resize)\.spec\.js/
 
 export default defineConfig({
   testDir: 'tests/e2e',

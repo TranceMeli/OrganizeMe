@@ -5,12 +5,12 @@ OrganizeMe is tested on four levels. Each level answers a different question, so
 | Level | Tool | Answers the question | Location | Tests |
 |---|---|---|---|---|
 | API and server | Node test runner | Does the backend store and return the right data, and does the server start and upgrade a database correctly? | `backend/test/` | 188 |
-| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 736 |
-| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 334 |
+| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 799 |
+| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 367 |
 | Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 16 |
-| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 258 in Firefox, 258 in WebKit (1 skipped in each) |
+| Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 291 in Firefox, 291 in WebKit (2 skipped in Firefox, 1 in WebKit) |
 
-In total, 1,790 test runs. Last full run: December 15, 2026. No test failed.
+In total, 1,946 test runs (backend 188, unit 799, Chromium 367, production 16, Firefox 291, WebKit 291). Last full run: December 15, 2026. No test failed.
 
 A GitHub Actions workflow is set up to run all of this on every push, see [Continuous integration](#continuous-integration).
 
@@ -116,7 +116,11 @@ The workflow runs on every push and was green at the last push (December 12, 202
 | `components/todo-components.test.js` | 20 | Todo editor and preview: sections, add, toggle, rename, delete, names for screen readers, progress and its edge cases |
 | `components/preview-components.test.js` | 12 | Entry preview (rich text, Markdown, badges, dates) and drawing preview |
 | `components/EntryEditor.test.js` | 20 | The real rich text editor in jsdom: toolbar, text box role, saving, bold, font size, switching entries never mixes up text, Markdown mode, mode switch |
-| `components/DrawingCanvas.test.js` | 24 | Pen and eraser strokes with a recorded canvas, colour and width, one save per burst, clear with confirmation, resizing, switching drawings |
+| `drawing/DrawingCanvas.test.js` | 28 | The page with a Konva stand-in: strokes from pointer down to up, no pointer events for strokes, handles of a picture start no stroke, one save per burst, the preview taken after the page was drawn, nothing saved on opening, canvas resize by handle and arrow keys, clear with confirmation, PNG download, problems, new and delete |
+| `drawing/DrawingToolbar.test.js` | 11 | Named controls, pen and eraser, line caps, colour and brush size, remove button only with a selected picture, file picker, a file that is no picture |
+| `drawing/drawingData.test.js` | 19 | Saved format: round trip, empty drawing, damaged text, older PNG drawings, repairs, only embedded pictures, size limits, preview |
+| `drawing/useDrawingState.test.js` | 25 | Tool, colour and brush state, strokes, pictures (add, limits, remove), canvas size, loading a scene, the last opened drawing wins, large pictures scaled down |
+| `components/BookCover.test.js` | 4 | The front cover is one named button that opens the book |
 | `components/code-components.test.js` | 18 | Code editor with a fake Monaco (language, theme, typing, switching without saving, dispose) and the highlighted preview, including unknown languages and HTML in code |
 | `App.test.js` | 84 | Start-up, skeleton, welcome page, tabs and their order, shortcuts, empty states, server errors, night mode, easy-read, saved settings, blocked storage, resizing, narrow layout, the Tools dialog, quick add and search, the shortcut help |
 | `App.overflow.test.js` | 5 | More tools than fit the book: the "+N more" tab, with made-up tools |
@@ -162,7 +166,8 @@ The coverage figure is for the unit and component tests only. The browser tests 
 | File | Tests | Checked |
 |---|---|---|
 | `notebook.spec.js` | 11 | First entry from the empty state, autosave and reload, saved time, rename, switching entries without mixing content, toolbar formatting, Markdown preview, mode switch, numbering |
-| `drawing.spec.js` | 11 | Tools, pen and eraser on a real canvas, chosen colour, saved PNG, reload, clear with confirmation, new and delete |
+| `drawing.spec.js` | 32 | Toolbar, pen and eraser, colour, brush size, line caps, strokes saved as objects with a preview, pictures (insert, move, resize, remove, not a picture file), canvas size by handle and keys and kept after a reload, white paper with grain, clear with confirmation, PNG download, drawings from before (PNG, damaged, saved web address never loaded), gallery. Runs in all three browsers |
+| `book-cover.spec.js` | 10 | The corner at the bottom left, the closed book as one plain brown cover with ORGANIZEME in the middle, pages hidden from keyboard and screen readers, open with click, Enter and Space, size and tool kept, open again after a reload, no corner on a narrow screen, axe scan in day and night mode. Runs in all three browsers |
 | `todos.spec.js` | 12 | Sections, progress, add with Enter and the plus button, blank todos, check off and back, rename, delete with confirmation, all done |
 | `todos-due.spec.js` | 13 | Due dates: add with a date, order, overdue and today marked with icon and text, the All, Today and Overdue filters, clearing a date, axe scan in day, night and narrow |
 | `code.spec.js` | 10 | Snippet in Monaco, highlighted preview, typing is saved, rename, language, new snippet, switching without mixing, delete |
@@ -206,8 +211,8 @@ Firefox and WebKit run the specs that exercise the app itself: notebook, drawing
 
 | Browser | Tests | Result |
 |---|---|---|
-| Firefox | 258 | 257 passed, 1 skipped |
-| WebKit | 258 | 257 passed, 1 skipped |
+| Firefox | 291 | 289 passed, 2 skipped |
+| WebKit | 291 | 290 passed, 1 skipped |
 
 ## Problems the tests found
 

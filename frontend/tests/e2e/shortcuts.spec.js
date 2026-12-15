@@ -24,7 +24,7 @@ test.describe('keyboard shortcut help', () => {
     await page.getByRole('button', { name: 'Keyboard shortcuts' }).focus()
     await page.keyboard.press('Shift+?')
     await expect(dialog(page)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Close' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(dialog(page)).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Keyboard shortcuts' })).toBeFocused()

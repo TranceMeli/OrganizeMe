@@ -165,7 +165,7 @@ cd frontend && npm run test:e2e:browsers        # core browser tests in Firefox 
 | Tool | Tab shortcut | Stores | Starts |
 |---|---|---|---|
 | Notebook | `Alt` + `1` | Entries in rich text or Markdown | shown |
-| Drawing | `Alt` + `2` | Drawings as PNG | shown |
+| Drawing | `Alt` + `2` | Drawings as strokes and pictures, with a preview PNG | shown |
 | Todos | `Alt` + `3` | Todos with an optional due date | shown |
 | Code | `Alt` + `4` | Snippets in ten languages | shown |
 | Calendar | `Alt` + `5` | Events with optional time and end time | hidden |
@@ -233,7 +233,7 @@ Every collection supports `GET /<name>`, `POST /<name>`, `PUT /<name>/:id`, and 
 | Collection | Fields | Checked on input |
 |---|---|---|
 | `entries` | `title`, `content`, `mode` (`richtext` or `markdown`) | no |
-| `drawings` | `title`, `data` (PNG as a data URL) | no |
+| `drawings` | `title`, `data` (JSON text: version, canvas size, strokes, pictures, preview PNG; `''` for an empty drawing. Older drawings hold a PNG data URL and still open) | no |
 | `todos` | `title`, `done`, `due` (optional, `YYYY-MM-DD`) | `due` only |
 | `snippets` | `title`, `code`, `language` | no |
 | `events` | `title`, `date`, `time`, `end_time`, `note` | yes |
@@ -406,3 +406,22 @@ The share of the left page and the height of the list are about the screen of on
 ### Why the design rules are tests
 
 The look (a leather book, warm colours, handwriting font) is easy to damage with one careless colour. The design tokens are read by tests that calculate the contrast of every pair in day and night mode and fail with the name of the pair. A new tool needs four colour tokens, and the test picks them up from the registry on its own. See [Design rules as tests](tests.md#design-rules-as-tests).
+
+
+## Drawing
+
+The Drawing tool keeps what you draw as objects, not as pixels. Strokes and inserted pictures stay separate, so you can change a picture after you placed it.
+
+**How to draw.** Choose the pen or the eraser, a colour, a brush size from 1 to 50, and the end of the line (flat, round or square). The eraser cuts ink out of the strokes below it. **Clear canvas** asks first.
+
+**How to add a picture.** Choose **Insert image**. The picture lands in the middle of the canvas, at most half its size. Drag it to move it. Drag a handle on its frame to resize it, or the round handle above it to turn it. **Remove selected image** takes it away; it appears only while a picture is selected. Click the paper to let go of the picture.
+
+**How to change the canvas size.** Drag the striped handle in the lower right corner of the canvas. With the keyboard, focus the handle and press the arrow keys (20 pixels a step, 100 with `Shift`). The size is between 200 and 4000 pixels and is saved with the drawing. Strokes and pictures are not changed.
+
+**How to download.** **Save as PNG** downloads the canvas as an image.
+
+**What is saved.** Each change is saved after a short pause, together with a small preview picture that the gallery shows. A drawing from an older version opens as one picture on the canvas; it is converted to the new format the first time you change it. Pictures bigger than 1600 pixels are scaled down when you insert them. Only pictures embedded in the drawing are loaded, never a web address.
+
+## Closing the book
+
+The corner at the bottom left of the book closes it. The closed book is one front cover: plain brown leather with a rough surface and ORGANIZEME in capitals in the middle, half as wide as the open book. The pages, the binding and the tabs are hidden, and the keyboard and screen readers cannot reach them while the book is closed. Click the cover, or press `Enter` or `Space` on it, to open the book again. Everything is as you left it: the open tool, the size of the book and the position of the binding. The closed state is not saved, so the book is open after a reload. The narrow layout has no corner.

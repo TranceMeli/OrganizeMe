@@ -2,8 +2,12 @@
 import { useDrawingStore } from '../stores/drawingStore'
 import ItemList from '../../../components/ItemList.vue'
 import { formatLongDate } from '@/utils/date'
+import { previewOf } from '../drawingData'
+import { computed } from 'vue'
 
 const store = useDrawingStore()
+// The gallery shows the preview that was saved with the drawing, or the picture of an older one
+const picture = computed(() => previewOf(store.activeDrawing?.data))
 </script>
 
 <template>
@@ -25,8 +29,8 @@ const store = useDrawingStore()
 
       <div class="preview-body" tabindex="0" role="region" aria-label="Drawing preview">
         <img
-          v-if="store.activeDrawing?.data"
-          :src="store.activeDrawing.data"
+          v-if="picture"
+          :src="picture"
           class="preview-img"
           alt="Preview"
         />

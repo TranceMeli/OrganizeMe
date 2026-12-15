@@ -8,6 +8,7 @@ import QuickAddDialog from './components/QuickAddDialog.vue'
 import SearchDialog from './components/SearchDialog.vue'
 import ShortcutsDialog from './components/ShortcutsDialog.vue'
 import WelcomePage from './components/WelcomePage.vue'
+import BookCover from './components/BookCover.vue'
 import SaveStatus from './components/SaveStatus.vue'
 import EmptyState from './components/EmptyState.vue'
 import PageSkeleton from './components/PageSkeleton.vue'
@@ -104,6 +105,9 @@ const toolsOpen = ref(false)
 const quickOpen = ref(false)
 const searchOpen = ref(false)
 const shortcutsOpen = ref(false)
+// The book can be closed with the corner at the bottom left. It always opens at the start.
+const closed = ref(false)
+
 const overlayOpen = computed(() => dialog.open || toolsOpen.value || quickOpen.value || searchOpen.value || shortcutsOpen.value)
 // Quick add is offered while one of the shown tools can take a quick item
 const canQuickAdd = computed(() => modules.value.some(tool => tool.quickAdd))
@@ -274,13 +278,16 @@ onBeforeUnmount(() => {
     <div class="stage" ref="stageRef">
       <div
         class="book"
+        :class="{ closed }"
         :data-tool="activeModule"
         :style="bookStyle"
       >
+        <!-- While the book is closed, nothing behind the cover can be reached with the keyboard or a screen reader -->
+        <div class="book-inner" :inert="closed">
         <div class="ribbon"></div>
 
         <header class="cover-bar">
-          <h1 class="app-title">OrganizeMe</h1>
+          <h1 class="app-title" :class="{ boxed: welcoming }">OrganizeMe</h1>
 
           <div class="topbar-controls">
             <div class="seg" role="group" aria-label="Entry text">
@@ -437,6 +444,25 @@ onBeforeUnmount(() => {
             <path d="M20 14v6h-6M4 10V4h6M20 20L14 14M4 4l6 6" />
           </svg>
         </div>
+        </div>
+
+        <button
+          v-if="!narrow && !closed"
+          class="fold"
+          type="button"
+          aria-label="Close the book"
+          title="Close the book"
+          @click="closed = true"
+        >
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 5.5C6.5 4 9.5 4 12 5.5 14.5 4 17.5 4 20 5.5V19c-2.5-1.5-5.5-1.5-8 0-2.5-1.5-5.5-1.5-8 0z" />
+          </svg>
+        </button>
+
+        <Transition name="cover">
+          <BookCover v-if="closed" @open="closed = false" />
+        </Transition>
       </div>
     </div>
 
@@ -577,6 +603,17 @@ body { font-family: 'Nunito', system-ui, sans-serif; }
   font-weight: 600;
   line-height: 1;
   color: var(--on-cover);
+}
+
+/* On the welcome page the name sits on a label plate, like a title on the cover of a diary */
+.app-title.boxed {
+  font-size: 1.9rem;
+  padding: 6px 20px 8px;
+  color: var(--text);
+  background: var(--white);
+  border: 2px solid var(--stitch);
+  border-radius: 8px;
+  box-shadow: 0 0 0 3px var(--cover), 0 0 0 4px var(--stitch), inset 0 1px 3px rgb(0 0 0 / 0.12);
 }
 
 .topbar-controls {

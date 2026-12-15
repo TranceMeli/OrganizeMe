@@ -135,7 +135,9 @@ test.describe('lots of data', () => {
 
     await expect(page.locator('.preview-img')).toBeVisible()
     expect(await page.locator('.preview-img').evaluate(img => img.naturalWidth)).toBe(900)
-    await expect(page.locator('canvas')).toBeVisible()
+    // An older drawing opens as a picture on a canvas that fits it
+    await expect(page.locator('.konvajs-content canvas').first()).toBeVisible()
+    await expect(page.locator('.size')).toHaveText('900 × 900')
   })
 
   test('saves a drawing of several megabytes through the whole stack', async ({ page }) => {
@@ -143,8 +145,9 @@ test.describe('lots of data', () => {
     await openApp(page)
     await goTo(page, 'Drawing')
 
-    const box = await page.locator('canvas').boundingBox()
-    await page.getByLabel('Width').fill('30')
+    await expect(page.locator('.konvajs-content canvas').first()).toBeVisible()
+    const box = await page.getByRole('img', { name: 'Drawing canvas' }).boundingBox()
+    await page.getByLabel('Brush size').fill('30')
     for (let i = 0; i < 6; i++) {
       await page.mouse.move(box.x + 20, box.y + 40 + i * 50)
       await page.mouse.down()

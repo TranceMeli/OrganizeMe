@@ -22,6 +22,19 @@ test.describe('welcome page', () => {
     await shot(page, 'welcome')
   })
 
+  test('puts the name OrganizeMe in a box, and only on the welcome page', async ({ page }) => {
+    await openNewDiary(page)
+    const title = page.getByRole('heading', { name: 'OrganizeMe', level: 1 })
+    await expect(title).toHaveClass(/boxed/)
+    const style = await title.evaluate(el => { const c = getComputedStyle(el); return { border: c.borderTopWidth, background: c.backgroundColor, radius: c.borderTopLeftRadius } })
+    expect(parseFloat(style.border)).toBeGreaterThanOrEqual(2)
+    expect(style.background).not.toBe('rgba(0, 0, 0, 0)')
+    expect(parseFloat(style.radius)).toBeGreaterThan(0)
+
+    await start(page).click()
+    await expect(page.getByRole('heading', { name: 'OrganizeMe', level: 1 })).not.toHaveClass(/boxed/)
+  })
+
   test('creates the tabs of the choice, opens the first tool and invites the first entry', async ({ page }) => {
     await openNewDiary(page)
     await page.getByRole('checkbox', { name: /Notebook/ }).uncheck()

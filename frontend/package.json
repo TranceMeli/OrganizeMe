@@ -23,10 +23,12 @@
     "@tiptap/vue-3": "3.22.5",
     "dompurify": "^3.5.1",
     "highlight.js": "^11.11.1",
+    "konva": "^10.14.0",
     "marked": "^18.0.3",
     "monaco-editor": "^0.55.1",
     "pinia": "^3.0.4",
-    "vue": "^3.5.32"
+    "vue": "^3.5.32",
+    "vue-konva": "^4.0.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

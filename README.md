@@ -15,7 +15,8 @@ OrganizeMe is a personal digital diary that runs on your own computer. Notes, dr
 
 ## Features
 
-- **Six tools, one tab each:** notebook (rich text or Markdown), drawing, todos, code snippets, calendar, and links. The page colour follows the active tool.
+- **A book that closes:** the corner at the bottom left closes the book to a plain leather cover; a click opens it again.
+- **Six tools, one tab each:** notebook (rich text or Markdown), drawing (pen, eraser, line caps, pictures you can move, resize and turn, a canvas you resize by its corner), todos, code snippets, calendar, and links. The page colour follows the active tool.
 - **Choose your tools:** a welcome page offers starter sets on the first start, and the Tools tab switches tools on and off later. A hidden tool keeps its data and returns with it.
 - **Todos with due dates:** overdue todos are marked with an icon and text, and filters show all, today, or overdue.
 - **Calendar:** events with a time and an end time, as a month, a week, or an agenda. Dates are plain text, so no time zone can move an event to another day. There is no sync with Google or Outlook, on purpose.

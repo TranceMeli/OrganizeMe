@@ -269,6 +269,31 @@
 .tab-slot:hover .tip,
 .tab-slot:focus-within .tip { opacity: 1; }
 
+.book-inner { display: contents; }
+
+/* Closed: the two pages, the binding and the tabs are gone. Only the front cover is left. */
+.book.closed { visibility: hidden; }
+
+/* The lower left corner closes the book. It sits where the grip sits on the right. */
+.fold {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--stitch);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  z-index: 4;
+}
+.fold:hover { color: var(--on-cover); }
+
 .grip {
   position: absolute;
   right: 3px;

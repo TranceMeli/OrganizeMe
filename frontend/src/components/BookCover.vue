@@ -56,11 +56,18 @@ const emit = defineEmits(['open'])
 .front-title {
   font-family: var(--font-hand);
   font-weight: 600;
-  font-size: clamp(1.6rem, 5vw, 3.4rem);
-  letter-spacing: 0.22em;
-  padding-left: 0.22em; /* the last letter's gap would push the word off centre */
-  /* pressed into the leather */
-  text-shadow: 0 -1px 0 rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 255 255 / 0.18);
+  font-size: clamp(1.1rem, 3.2vw, 2.8rem);
+  letter-spacing: 0.18em;
+  box-sizing: border-box;
+  max-width: calc(100% - 36px); /* stays inside the stitching */
+  text-align: center;
+  padding: 0.35em 0.6em 0.35em calc(0.6em + 0.18em); /* the last letter's gap would push the word off centre */
+  /* A label plate glued onto the leather: light background, dark text, a gold frame */
+  color: var(--text);
+  background: var(--white);
+  border: 3px solid var(--stitch);
+  border-radius: 8px;
+  box-shadow: 0 0 0 3px rgb(0 0 0 / 0.35), 0 4px 10px rgb(0 0 0 / 0.35), inset 0 0 0 2px var(--white), inset 0 0 0 3px var(--stitch);
 }
 
 /* The cover swings shut from the left, where the binding is */

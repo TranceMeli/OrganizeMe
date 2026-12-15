@@ -135,8 +135,9 @@ for (const night of [false, true]) {
   test(`the closed book has no accessibility problems (${night ? 'night' : 'day'})`, async ({ page }) => {
     test.skip(night && test.info().project.name === 'firefox', 'Firefox crashes in the axe scan of night mode pages')
     if (night) await page.getByLabel('Night mode').check({ force: true })
-    await fold(page).click()
-    await expect(cover(page)).toBeVisible()
+    // Scan when the cover has stopped moving and is fully opaque, not while it fades in
+    await closeBook(page)
+    await expect(cover(page)).toHaveCSS('opacity', '1')
     // The closed book is one button. The page structure (main area, heading) is behind the cover on purpose.
     const { violations } = await new AxeBuilder({ page }).disableRules(['landmark-one-main', 'page-has-heading-one']).analyze()
     expect(violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([])

@@ -70,8 +70,19 @@ describe.each(themes)('colour contrast in %s mode', (_name, own, tokens) => {
     expect(contrast(t('stitch'), t('cover'))).toBeGreaterThanOrEqual(AA_UI)
   })
 
+  it('the title on the cover is easy to read: 7:1, the level for the best contrast', () => {
+    expect(contrast(t('on-cover'), t('cover'))).toBeGreaterThanOrEqual(7)
+    expect(contrast(t('on-cover'), t('cover-edge'))).toBeGreaterThanOrEqual(7)
+  })
+
+  it('the switches on the cover are readable: the text, the chosen button and the switch outline', () => {
+    expect(contrast(t('cover-edge'), t('stitch'))).toBeGreaterThanOrEqual(AA_TEXT) // chosen button
+    expect(contrast(t('stitch'), t('cover-edge'))).toBeGreaterThanOrEqual(AA_UI) // outline of the switch
+    expect(contrast(t('on-cover'), t('cover-edge'))).toBeGreaterThanOrEqual(AA_TEXT) // knob and labels
+  })
+
   it('defines every token the contrast checks rely on', () => {
-    for (const key of ['text', 'muted', 'gray-bg', 'gray-card', 'white', 'field-border', 'on-accent', 'danger', 'raised']) {
+    for (const key of ['text', 'muted', 'gray-bg', 'gray-card', 'white', 'field-border', 'on-accent', 'danger', 'raised', 'on-cover', 'cover', 'cover-edge', 'stitch']) {
       expect(t(key), `--${key} is missing`).toMatch(/^#[0-9a-f]{6}$/i)
     }
     expect(Object.keys(own).length).toBeGreaterThan(10)

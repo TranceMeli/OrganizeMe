@@ -177,7 +177,7 @@ A shortcut stays with its tool, whatever the place of its tab. A hidden tool ign
 | `Alt` + `N` | New item in the current tool (Todos: jump to the new-todo field, Links: jump to the address) |
 | `Alt` + `Q` | Quick add |
 | `Alt` + `S` | Search all tools |
-| `?` | List the shortcuts (not while you type in a text field). The **?** button in the top bar does the same |
+| `?` | List the shortcuts (not while you type in a text field). The **?** button on the cover does the same |
 | `Esc` | Close the open dialog |
 
 Calendar month grid, once it has the focus:
@@ -306,7 +306,7 @@ The API checks the shape of the settings, not the names of the tools. Unknown id
 | `DB_PATH` | backend | Location of the SQLite file | `backend/entries.db` |
 | `VITE_API_BASE` | frontend | Address of the API | `http://localhost:3001` |
 
-The frontend dev server uses port `5174` (`frontend/vite.config.js`) and stops with an error when it is taken.
+The frontend dev server uses port `5391` (`frontend/vite.config.js`) and stops with an error when it is taken.
 
 ### Where data is stored
 
@@ -382,6 +382,10 @@ Every route checks what it receives. A missing title, a value that is not text, 
 ### Why the text of a note is cleaned before it is shown
 
 A note is shown as HTML, so that bold text, lists, tables, and links appear as written. Rich text is stored as HTML and Markdown is turned into HTML. Both go through DOMPurify (`frontend/src/utils/sanitize.js`) before they are shown. Formatting stays. Scripts, frames, event handlers such as `onerror`, and `javascript:` links are removed. Titles, todos, events, links, and search results never need this, because they are shown as plain text. The cleaning protects against a note that was pasted from a web page and against a damaged database. The browser tests for this are in [`html-safety.spec.js`](tests.md#what-the-browser-tests-cover).
+
+### Why the title and the switches sit on the cover
+
+The title and the switches (handwriting or easy-read, shortcuts, day or night) are part of the book, on the leather above the pages. This gives the pages the full height and lets the book use the whole width of the window: it is as wide as the window minus the space for the tabs, and no longer stops at 1500 px. Everything on the cover uses a light colour (`--on-cover`) because the leather is dark brown. The title has more than 7:1 contrast, which is the level for the best readability, and the focus ring on the cover is light as well, because the usual brown ring would disappear on brown. Tests check both, see [Design rules as tests](tests.md#design-rules-as-tests).
 
 ### Why the design rules are tests
 

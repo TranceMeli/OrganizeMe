@@ -28,8 +28,8 @@ const MIN_W = 760
 const MIN_H = 480
 const NARROW_QUERY = '(max-width: 899px)'
 // The tabs sit on the page edge, one below the other
-const TAB_TOP = 46
-const TAB_STEP = 66
+const TAB_TOP = 84
+const TAB_STEP = 56
 
 function loadUi() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {} } catch { return {} }
@@ -117,7 +117,7 @@ const tabTop = (index) => TAB_TOP + index * TAB_STEP
 function fitToStage() {
   const el = stageRef.value
   if (!el) return
-  bookW.value = Math.max(MIN_W, Math.min(1500, el.clientWidth - 160))
+  bookW.value = Math.max(MIN_W, Math.min(2600, el.clientWidth - 132))
   bookH.value = Math.max(MIN_H, el.clientHeight - 40)
 }
 
@@ -232,27 +232,6 @@ onBeforeUnmount(() => {
 <template>
   <div class="layout" :class="{ dark: darkMode, easy: easyRead, narrow, resizing }">
 
-    <header class="topbar-global">
-      <h1 class="app-title">OrganizeMe</h1>
-
-      <div class="topbar-controls">
-        <div class="seg" role="group" aria-label="Entry text">
-          <button :aria-pressed="!easyRead" @click="easyRead = false">Handwriting</button>
-          <button :aria-pressed="easyRead" @click="easyRead = true">Easy-read</button>
-        </div>
-
-        <button v-if="!welcoming" class="help-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"
-                aria-keyshortcuts="Shift+?" @click="shortcutsOpen = true">?</button>
-
-        <div class="switch-group">
-          <span class="switch-label">{{ darkMode ? 'Night' : 'Day' }}</span>
-          <label class="switch">
-            <input type="checkbox" v-model="darkMode" aria-label="Night mode" />
-            <span class="switch-slider"></span>
-          </label>
-        </div>
-      </div>
-    </header>
 
     <div v-if="loadError" class="load-error" role="alert">
       <div>
@@ -269,6 +248,28 @@ onBeforeUnmount(() => {
         :style="bookStyle"
       >
         <div class="ribbon"></div>
+
+        <header class="cover-bar">
+          <h1 class="app-title">OrganizeMe</h1>
+
+          <div class="topbar-controls">
+            <div class="seg" role="group" aria-label="Entry text">
+              <button :aria-pressed="!easyRead" @click="easyRead = false">Handwriting</button>
+              <button :aria-pressed="easyRead" @click="easyRead = true">Easy-read</button>
+            </div>
+
+            <button v-if="!welcoming" class="help-btn" type="button" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"
+                    aria-keyshortcuts="Shift+?" @click="shortcutsOpen = true">?</button>
+
+            <div class="switch-group">
+              <span class="switch-label">{{ darkMode ? 'Night' : 'Day' }}</span>
+              <label class="switch">
+                <input type="checkbox" v-model="darkMode" aria-label="Night mode" />
+                <span class="switch-slider"></span>
+              </label>
+            </div>
+          </div>
+        </header>
 
         <div v-if="narrow && !welcoming" class="seg page-switch" role="group" aria-label="Page">
           <button :aria-pressed="page === 'write'" @click="page = 'write'">{{ current.short }}</button>
@@ -418,6 +419,7 @@ onBeforeUnmount(() => {
   --cover:      #5A3B2A;
   --cover-edge: #3B2619;
   --stitch:     #D2A86E;
+  --on-cover:   #FFF3DC;
   --ribbon:     #A63D2F;
   --desk:       #EFE7DA;
 
@@ -479,6 +481,7 @@ onBeforeUnmount(() => {
 
   --cover:      #3F2A1E;
   --cover-edge: #24170F;
+  --on-cover:   #FFF3DC;
   --desk:       #151311;
 
   --danger:      #FF8A7A;
@@ -519,20 +522,12 @@ body { font-family: 'Nunito', system-ui, sans-serif; }
 
 .layout.resizing { user-select: none; }
 
-.topbar-global {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  padding: 14px 28px 0;
-}
-
 .app-title {
   font-family: var(--font-hand);
   font-size: 2.25rem;
   font-weight: 600;
   line-height: 1;
+  color: var(--on-cover);
 }
 
 .topbar-controls {
@@ -621,6 +616,30 @@ body { font-family: 'Nunito', system-ui, sans-serif; }
 .switch input:checked + .switch-slider::before { transform: translateX(18px); background: var(--cover-edge); }
 .switch input:focus-visible + .switch-slider { outline: 2px solid var(--stitch); outline-offset: 2px; }
 
+/* The title and the switches sit on the leather cover, above the pages. Everything on the cover
+   uses the light --on-cover and --stitch colours, so it reads on the dark brown. */
+.cover-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  min-height: var(--bar-h);
+  padding: 0 6px 8px 8px;
+  color: var(--on-cover);
+}
+
+.cover-bar .seg { border-color: var(--stitch); }
+.cover-bar .seg button { color: var(--on-cover); }
+.cover-bar .seg button[aria-pressed='true'] { background: var(--stitch); color: var(--cover-edge); }
+.cover-bar .help-btn { color: var(--on-cover); border-color: var(--stitch); }
+.cover-bar .help-btn:hover { background: rgb(255 243 220 / 0.14); }
+.cover-bar .switch-label { color: var(--on-cover); }
+.cover-bar .switch-slider { background: var(--cover-edge); box-shadow: inset 0 0 0 1.5px var(--stitch); }
+.cover-bar .switch-slider::before { background: var(--on-cover); }
+.cover-bar .switch input:checked + .switch-slider { background: var(--stitch); }
+.layout .cover-bar :focus-visible { outline: 2px solid var(--on-cover); outline-offset: 2px; }
+
 .load-error {
   display: flex;
   align-items: center;
@@ -656,7 +675,7 @@ body { font-family: 'Nunito', system-ui, sans-serif; }
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 14px 132px 28px 28px;
+  padding: 14px 112px 28px 20px;
 }
 
 @media (prefers-reduced-motion: reduce) {

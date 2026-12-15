@@ -5,12 +5,12 @@ OrganizeMe is tested on four levels. Each level answers a different question, so
 | Level | Tool | Answers the question | Location | Tests |
 |---|---|---|---|---|
 | API and server | Node test runner | Does the backend store and return the right data, and does the server start and upgrade a database correctly? | `backend/test/` | 188 |
-| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 720 |
+| Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 724 |
 | Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 316 |
 | Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 16 |
 | Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 240 in Firefox, 240 in WebKit (1 skipped in each) |
 
-In total, 1,720 test runs. Last full run: December 12, 2026. No test failed.
+In total, 1,724 test runs. Last full run: December 15, 2026. No test failed.
 
 A GitHub Actions workflow is set up to run all of this on every push, see [Continuous integration](#continuous-integration).
 
@@ -119,7 +119,7 @@ The workflow runs on every push and was green at the last push (December 12, 202
 | `components/code-components.test.js` | 18 | Code editor with a fake Monaco (language, theme, typing, switching without saving, dispose) and the highlighted preview, including unknown languages and HTML in code |
 | `App.test.js` | 84 | Start-up, skeleton, welcome page, tabs and their order, shortcuts, empty states, server errors, night mode, easy-read, saved settings, blocked storage, resizing, narrow layout, the Tools dialog, quick add and search, the shortcut help |
 | `App.overflow.test.js` | 5 | More tools than fit the book: the "+N more" tab, with made-up tools |
-| `design-rules.test.js` | 79 | Colour contrast of every token pair in day and night mode for every tool, no text below 12 px, no removed focus rings, reduced motion, reading width |
+| `design-rules.test.js` | 83 | Colour contrast of every token pair in day and night mode for every tool, the title and switches on the cover (7:1 for the title), no text below 12 px, no removed focus rings, reduced motion, reading width |
 
 ### Design rules as tests
 

@@ -22,7 +22,7 @@ OrganizeMe is a personal digital diary that runs on your own computer. Notes, dr
 - **Links:** web addresses in collections. Only `http` and `https` are accepted, links open in a new tab, and nothing is loaded from the linked sites.
 - **Quick add and search:** add a note, todo, or event from any tool (`Alt` + `Q`) and search every tool you show (`Alt` + `S`).
 - **Autosave with feedback:** a status next to each page title shows "Saving…", "Saved 7:47 PM", or "Couldn't save" with a retry button.
-- **Day and night mode**, a choice between handwriting (Caveat) and an easy-read font, and a book you can resize. On screens narrower than 900 px it shows one page at a time.
+- **Day and night mode**, a choice between handwriting (Caveat) and an easy-read font, and a book that fills the window and can be resized. The title and these switches sit on the leather cover. On screens narrower than 900 px it shows one page at a time.
 - **Accessible:** WCAG AA contrast in day and night mode, names for screen readers, visible focus, and an automatic axe scan in the test suite.
 
 | Notebook, night | Todos |
@@ -68,7 +68,7 @@ cd frontend
 npm run dev
 ```
 
-Open <http://localhost:5174> (set in `frontend/vite.config.js`; Vite fails instead of picking another port when it is taken). The backend listens on <http://localhost:3001>.
+Open <http://localhost:5391> (set in `frontend/vite.config.js`; Vite fails instead of picking another port when it is taken). The backend listens on <http://localhost:3001>.
 
 A new diary opens on a welcome page. Choose a starter set, such as **Planner**, and select **Start writing**. The book opens with your first tool. To check that the backend answers (a new diary returns an empty list):
 

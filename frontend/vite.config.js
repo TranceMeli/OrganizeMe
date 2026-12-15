@@ -12,9 +12,9 @@ export default defineConfig({
     ...(process.env.VITEST ? [] : [vueDevTools()]),
   ],
   server: {
-    // 5173, Vite's default, is taken on this machine. strictPort stops Vite from silently
-    // picking another port, so the address stays the same on every start.
-    port: 5174,
+    // 5173 (Vite's default) and 5174 are taken by other projects on this machine. strictPort stops
+    // Vite from silently picking another port, so the address stays the same on every start.
+    port: 5391,
     strictPort: true
   },
   resolve: {

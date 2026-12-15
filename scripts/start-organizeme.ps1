@@ -3,7 +3,7 @@
 # What happened is written to scripts/start.log, which helps when nothing seems to start.
 
 $root = Split-Path -Parent $PSScriptRoot
-$url = 'http://localhost:5174'
+$url = 'http://localhost:5391'
 $log = Join-Path $PSScriptRoot 'start.log'
 
 function Write-Log($text) {
@@ -37,9 +37,9 @@ try {
   }
 
   Start-Server 'backend' 'backend' 'npm start' 3001
-  Start-Server 'frontend' 'frontend' 'npm run dev' 5174
+  Start-Server 'frontend' 'frontend' 'npm run dev' 5391
 
-  if ((Wait-Port 3001) -and (Wait-Port 5174)) {
+  if ((Wait-Port 3001) -and (Wait-Port 5391)) {
     Write-Log "up, opening $url"
     Start-Process $url
   } else {

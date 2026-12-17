@@ -70,6 +70,8 @@ The key states are saved as screenshots in `docs/tests/` on every Chromium run, 
 | Browser tests (Chromium) | the development suite and the production suite, reports as artifacts |
 | Browser tests (Firefox, WebKit) | the core browser tests, one job per browser |
 
+On GitHub the browser tests wait longer (60 seconds per test, 15 seconds per check) and retry a failed test once. A test that only passes on the retry is marked "flaky" in the run, so it stays visible. Locally there is no retry.
+
 The workflow runs on every push and was green at the last push (December 12, 2026). If a step fails there for a reason that does not show up locally, the likely candidates are the browser installation (`playwright install --with-deps`), the native SQLite module, and timing on the slower runners.
 
 ## What the API and server tests cover

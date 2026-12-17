@@ -6,7 +6,8 @@ test.beforeEach(async ({ page }) => {
   await seed()
   await openApp(page)
   await goTo(page, 'Code')
-  await expect(page.locator('.monaco-editor')).toBeVisible()
+  // Monaco is a large editor that loads on demand; in Firefox on a busy machine this takes a while
+  await expect(page.locator('.monaco-editor')).toBeVisible({ timeout: 20_000 })
 })
 
 test.describe('code snippets', () => {

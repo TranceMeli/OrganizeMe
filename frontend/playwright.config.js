@@ -21,6 +21,12 @@ export default defineConfig({
   // All tests share one backend and one database, so they run one after another
   workers: 1,
   fullyParallel: false,
+  // The runners on GitHub are slower than a developer machine (Monaco in Firefox takes up to 15 seconds
+  // to start), so waits are longer there. A test that only passes on its second try is reported as
+  // "flaky" in the run, so it stays visible and does not hide.
+  timeout: process.env.CI ? 60_000 : 30_000,
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
+  retries: process.env.CI ? 1 : 0,
   // On GitHub Actions the failed tests also show up as annotations on the run
   reporter: [['list'], ...(process.env.CI ? [['github']] : []), ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {

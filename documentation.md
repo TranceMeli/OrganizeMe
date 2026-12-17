@@ -239,7 +239,7 @@ Every collection supports `GET /<name>`, `POST /<name>`, `PUT /<name>/:id`, and 
 | `events` | `title`, `date`, `time`, `end_time`, `note` | yes |
 | `links` | `title`, `url`, `note`, `collection` | yes |
 
-A request body can be up to 10 MB. Unknown routes answer `404`. Every route checks its input and answers `400` with `{ "error": "…" }`. Updating an id that does not exist answers `404`, deleting one answers success.
+A request body can be up to 10 MB. The older collections limit a `title` to 200 characters and `content` (entries) and `code` (snippets) to 200,000; more is refused with `400`. Unknown routes answer `404`. Every route checks its input and answers `400` with `{ "error": "…" }`. Updating an id that does not exist answers `404`, deleting one answers success.
 
 ```bash
 curl -X POST http://localhost:3001/todos \
@@ -255,7 +255,7 @@ curl -X POST http://localhost:3001/todos \
 
 | Field | Rule |
 |---|---|
-| `title` | Required |
+| `title` | Required, up to 200 characters |
 | `done` | `0` or `1` |
 | `due` | Optional. `null`, an empty string, or no value means no due date. Otherwise a real day written `YYYY-MM-DD`. A `PUT` without `due` clears it |
 

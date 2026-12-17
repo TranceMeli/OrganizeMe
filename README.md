@@ -34,6 +34,14 @@ OrganizeMe is a personal digital diary that runs on your own computer. Notes, dr
 |---|---|
 | ![Code module](docs/screenshots/code.png) | ![Narrow screen layout](docs/screenshots/narrow.png) |
 
+| Drawing, with a picture you can move and resize | The closed book |
+|---|---|
+| ![Drawing module](docs/screenshots/drawing.png) | ![The closed book with its name plate](docs/screenshots/book-closed.png) |
+
+| Calendar, week view | Links |
+|---|---|
+| ![Calendar week view](docs/screenshots/calendar-week.png) | ![Links module](docs/screenshots/links.png) |
+
 ## Requirements
 
 - [Node.js](https://nodejs.org/) 20.19 or newer, or 22.12 or newer (required by Vite 8). Tested with Node 24.
@@ -125,10 +133,17 @@ cd frontend && npm run test:report               # all of it, as a dashboard and
 
 A GitHub Actions workflow in `.github/workflows/tests.yml` runs everything on each push.
 
+### Test dashboard
+
+`npm run test:report` runs all suites (API, unit, browser) and builds a dashboard with the success rate, the testing pyramid, duration, the trend over the runs, the slowest tests, coverage, and the accessibility and `npm audit` results, plus the full Allure report. `npm run test:open` shows it on <http://localhost:5519>. After every push to `main`, the workflow publishes the dashboard of that run: <https://trancemeli.github.io/OrganizeMe/>. [tests.md](tests.md#test-dashboard-and-allure-report) explains it.
+
+![Test dashboard](docs/screenshots/test-dashboard.png)
+
 ## Known limitations
 
 - Single user. The API has no authentication, so run it only on a machine you trust.
 - Switching an entry between rich text and Markdown starts it empty, because the two formats cannot be converted into each other.
+- Titles are limited to 200 characters, and the text of a note or a code snippet to 200,000. The server refuses more with a 400.
 
 ## Contributing
 

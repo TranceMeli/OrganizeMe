@@ -6,11 +6,11 @@ OrganizeMe is tested on four levels. Each level answers a different question, so
 |---|---|---|---|---|
 | API and server | Node test runner | Does the backend store and return the right data, and does the server start and upgrade a database correctly? | `backend/test/` | 188 |
 | Unit and component | Vitest, Vue Test Utils, jsdom | Does each function, store, and component behave correctly on its own? | `frontend/tests/unit/` | 799 |
-| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 367 |
+| Browser, development server | Playwright with Chromium, axe-core | Does the whole app work in a real browser, including accessibility and failures? | `frontend/tests/e2e/` | 378 |
 | Browser, production build | Playwright with Chromium | Does the built app that a user would receive work? | `frontend/tests/production/` | 16 |
 | Other browsers | Playwright with Firefox and WebKit | Do the core features work outside Chromium? | `frontend/tests/e2e/` (core specs) | 291 in Firefox, 291 in WebKit (2 skipped in Firefox, 1 in WebKit) |
 
-In total, 1,946 test runs (backend 188, unit 799, Chromium 367, production 16, Firefox 291, WebKit 291). Last full run: December 15, 2026. No test failed.
+In total, 1,957 test runs (backend 188, unit 799, Chromium 378, production 16, Firefox 291, WebKit 291). Last full run: December 15, 2026. No test failed.
 
 A GitHub Actions workflow is set up to run all of this on every push, see [Continuous integration](#continuous-integration).
 
@@ -181,6 +181,7 @@ The coverage figure is for the unit and component tests only. The browser tests 
 | `shortcuts.spec.js` | 9 | The shortcut list: opens with the button and with `?`, follows the shown tools, does not take the `?` from a text field, focus comes back, tooltips on quick add and search, axe scan in day, night and narrow |
 | `quick-search.spec.js` | 28 | Quick add of a note, todo, and event, rapid entry, search across tools and opening a result, narrow screen, axe scan in day, night and narrow |
 | `tools.spec.js` | 28 | Only the saved tools show, in the saved order; settings are requested before data and a hidden tool's data is not; a hidden tool keeps its data and returns with it; unknown ids and damaged saved settings are handled; shortcuts keep their digit; the Tools dialog opens, closes with Escape, traps the keyboard, hides and shows tools, reorders with the keyboard, locks the last tool, applies a starter set; night mode and the narrow bottom sheet |
+| `limits.spec.js` | 11 | The same thing sent twice (a double click or a second Enter adds one todo, one link, one event), very long text (5,000 characters in a todo or a note title, a long link title is cut at 200, a very long note) never widens the page, and a reload with a dialog open or the Back button loses nothing. Chromium only |
 | `welcome.spec.js` | 13 | The first-start page for an empty diary, starter sets, it is not shown twice, existing diaries and a server error skip it, narrow screen, keyboard only, axe scan |
 | `resize.spec.js` | 18 | The handle between the pages (drag, 30 to 70 percent, arrow keys, Home, End, Enter, double click, kept per tool after a reload, damaged value ignored, none on a narrow screen) and the handle of the list (drag, limits, arrow keys, reset, kept after a reload, a separate size per tool), axe scan with both handles in day and night mode. Runs in all three browsers |
 | `layout.spec.js` | 30 | Tabs and shortcuts, tooltips, night mode and its persistence, easy-read font, resizing and its limits, narrow layout, no sideways scrolling from 420 to 1920 px |
@@ -229,6 +230,7 @@ Writing the tests turned up real problems in the app. All of them are fixed.
 | WebKit run | The focus did not return to the delete button after the dialog closed, because Safari does not focus clicked buttons | The dialog remembers the pressed control |
 | WebKit run | The quick add, search and Tools dialogs, which are created by the click that opens them, did not give the focus back to their button, because the press was noticed too late | One listener for the whole page notices the press before any dialog exists |
 | Browser tests | The text of a note was shown as HTML without cleaning, so a pasted `<img onerror=…>` ran when the note was opened (found by `html-safety.spec.js`) | `safeHtml()` in `utils/sanitize.js` (DOMPurify) cleans rich text and Markdown before they are shown |
+| `limits.spec.js` | A double click on the plus button, on Save link or on Add saved the same todo, link or event twice | The three forms ignore a second submit while the first is being saved |
 | Test guide | Updating an unknown id answered success and a bad title or field type failed with a database error | The routes check their input (`validate.js`): `400` for bad input, `404` for an update of an unknown id |
 | Test guide | A change to an item that was deleted in another tab showed "Couldn't save" with a Retry button that could never work | Answers of 400 and 404 offer no Retry, and a 404 says "the item no longer exists" |
 | Unit test | A comment in a template turned `SaveStatus.vue` into a fragment | The comment moved into the script |

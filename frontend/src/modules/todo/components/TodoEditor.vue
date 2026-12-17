@@ -12,11 +12,18 @@ const counts = computed(() => ({ all: store.openTodos.length, today: store.today
 const hasDated = computed(() => store.openTodos.some(todo => todo.due))
 const emptyText = { all: 'No open todos', today: 'Nothing due today', overdue: 'Nothing overdue' }
 
+// A double click or a second Enter must not add the same todo twice while the first is being saved
+let adding = false
 async function addTodo() {
-  if (!newTitle.value.trim()) return
-  await store.createTodo(newTitle.value, newDue.value)
-  newTitle.value = ''
-  newDue.value = ''
+  if (adding || !newTitle.value.trim()) return
+  adding = true
+  try {
+    await store.createTodo(newTitle.value, newDue.value)
+    newTitle.value = ''
+    newDue.value = ''
+  } finally {
+    adding = false
+  }
 }
 </script>
 

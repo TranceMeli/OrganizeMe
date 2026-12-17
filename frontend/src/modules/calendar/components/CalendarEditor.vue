@@ -60,10 +60,18 @@ function onKeydown(e) {
   move(target)
 }
 
+// A double click on Add must not save the same event twice while the first is being saved
+let adding = false
 async function add() {
+  if (adding) return
   if (!title.value.trim()) { titleInput.value?.focus(); return }
   if (endProblem.value) return
-  await store.createEvent({ title: title.value, date: store.selected, time: time.value, end_time: endTime.value, note: note.value })
+  adding = true
+  try {
+    await store.createEvent({ title: title.value, date: store.selected, time: time.value, end_time: endTime.value, note: note.value })
+  } finally {
+    adding = false
+  }
   title.value = ''
   time.value = ''
   endTime.value = ''

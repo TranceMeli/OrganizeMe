@@ -22,18 +22,24 @@ const message = computed(() => {
     : { ok: false, text: address.value.problem }
 })
 
+// A double click on Save link must not save the same link twice while the first is being saved
+let saving = false
 async function add() {
+  if (saving) return
   if (!address.value.ok) {
     failed.value = address.value.problem
     urlInput.value?.focus()
     return
   }
   failed.value = ''
+  saving = true
   try {
     await store.createLink({ url: url.value, title: title.value, note: note.value, collection: collection.value })
   } catch {
     failed.value = 'Could not save. Check that the server is running and try again.'
     return
+  } finally {
+    saving = false
   }
   url.value = title.value = note.value = ''
   // The collection stays, so several links can go into the same one

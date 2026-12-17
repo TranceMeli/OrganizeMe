@@ -95,7 +95,7 @@ export function testsPage() {
         <tbody>${rows.map(row).join('')}</tbody>
       </table>
     </div>
-    <p class="note">Steps, attachments and Playwright traces of a test are in the <a href="index.html">Allure test report</a>.</p>
+    <p class="note">Steps, attachments and Playwright traces of a test are in the <a href="${process.env.REPORT_LINK || 'index.html'}">Allure test report</a>.</p>
   </section>`
   return page({ title: 'Tests', active: 'tests', content, script: SCRIPT })
 }

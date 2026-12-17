@@ -13,7 +13,8 @@ import { dashboardPage } from './dashboard/pages/dashboard.mjs'
 import { runsPage } from './dashboard/pages/runs.mjs'
 import { testsPage } from './dashboard/pages/tests.mjs'
 
-const outDir = join(frontend, 'allure-report')
+// DASHBOARD_OUT: another output folder (the GitHub Pages site), relative to frontend/
+const outDir = join(frontend, process.env.DASHBOARD_OUT || 'allure-report')
 mkdirSync(outDir, { recursive: true })
 
 const pages = { dashboard: dashboardPage, tests: testsPage, coverage: coveragePage, runs: runsPage }

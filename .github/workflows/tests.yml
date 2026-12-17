@@ -182,3 +182,35 @@ jobs:
           name: allure-report
           path: frontend/allure-report
           retention-days: 14
+      # The web site: the dashboard at the top, the Allure report in the folder report/
+      - name: Build the GitHub Pages site
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          REPORT_LINK=report/index.html DASHBOARD_OUT=site node scripts/test-dashboard.mjs
+          mkdir -p site/report
+          cp -r allure-report/. site/report/
+          cp site/organizeme-dashboard.html site/index.html
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          path: frontend/site
+
+  pages:
+    name: Publish the dashboard
+    needs: allure
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Only this job may write to GitHub Pages; the other jobs keep read access
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -90,7 +90,9 @@ npm run test:report -- --report-only   # only rebuild from the results that exis
 npm run test:open                      # shows the dashboard on http://localhost:5519 (stop it with Ctrl+C)
 ```
 
-The report is built even when a run failed. The results are in `frontend/allure-results/`, the report and dashboard in `frontend/allure-report/`; both folders and the history file `allure-history.jsonl` (it gives the trend and the Runs page) are not in git. On GitHub, every job uploads its results and the last job, "Allure dashboard", merges them with the API tests and builds the report and the dashboard as the artifact `allure-report`. Download it, unpack it, and open `organizeme-dashboard.html`.
+The report is built even when a run failed. The results are in `frontend/allure-results/`, the report and dashboard in `frontend/allure-report/`; both folders and the history file `allure-history.jsonl` (it gives the trend and the Runs page) are not in git. **On the web.** After every push to `main`, the workflow publishes the dashboard with GitHub Pages: `https://trancemeli.github.io/OrganizeMe/` shows the dashboard, and `.../report/` the Allure report. Pull requests do not publish. Pages must be switched on once: in the repository, Settings, Pages, Source: **GitHub Actions**. The site is public because the repository is. It shows test names, counts and the `npm audit` result of the last run on `main`. The trend on the web has one point per run that the job knows; the history of earlier runs is not kept between CI runs.
+
+On GitHub, every job uploads its results and the last job, "Allure dashboard", merges them with the API tests and builds the report and the dashboard as the artifact `allure-report`. Download it, unpack it, and open `organizeme-dashboard.html`.
 
 ## What the API and server tests cover
 

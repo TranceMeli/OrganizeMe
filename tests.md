@@ -69,10 +69,25 @@ The key states are saved as screenshots in `docs/tests/` on every Chromium run, 
 | Unit tests and build | `npm run test:coverage` and `npm run build` in `frontend`, coverage report as artifact |
 | Browser tests (Chromium) | the development suite and the production suite, reports as artifacts |
 | Browser tests (Firefox, WebKit) | the core browser tests, one job per browser |
+| Allure dashboard | merges the results of all jobs into one dashboard, as artifact |
 
 On GitHub the browser tests wait longer (60 seconds per test, 15 seconds per check) and retry a failed test once. A test that only passes on the retry is marked "flaky" in the run, so it stays visible. Locally there is no retry.
 
 The workflow runs on every push and was green at the last push (December 12, 2026). If a step fails there for a reason that does not show up locally, the likely candidates are the browser installation (`playwright install --with-deps`), the native SQLite module, and timing on the slower runners.
+
+## Allure dashboard
+
+The unit tests and all browser tests write their results for [Allure](https://allurereport.org), a dashboard with the success rate, every test with its steps, screenshots and traces of failures, flaky and retried tests, and the trend over several runs. The Allure command line is a Node program, so no Java is needed. The backend tests use Node's own test runner and are not in the dashboard.
+
+```bash
+cd frontend
+npm run test:allure       # clears old results, runs unit, Chromium and production tests, builds the dashboard
+npm run allure:open       # shows allure-report/ in your browser
+```
+
+To build the dashboard from results that exist already (for example after one spec), run `npm run allure:generate`. The results go to `frontend/allure-results/` and the dashboard to `frontend/allure-report/`; both folders and the history file `allure-history.jsonl`, which gives the trend, are not in git. Every result is labelled with its level (unit, browser on the development server, browser on the production build).
+
+On GitHub, every job uploads its results and the last job, "Allure dashboard", merges them from Chromium, Firefox, WebKit and the unit tests. It builds the dashboard even if a test failed. The artifact `allure-report` is the whole dashboard; download it, unpack it, and open it with `npx allure open <folder>`.
 
 ## What the API and server tests cover
 

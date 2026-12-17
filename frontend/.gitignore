@@ -37,3 +37,8 @@ __screenshots__/
 
 # Vite
 *.timestamp-*-*.mjs
+
+# Allure
+allure-results
+allure-report
+allure-history.jsonl

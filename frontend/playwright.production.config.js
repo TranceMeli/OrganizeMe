@@ -2,6 +2,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
+// Every result in the Allure dashboard carries the level it belongs to
+process.env.ALLURE_LABEL_layer = 'Browser, production build'
+
 // Runs the built app (vite build + vite preview) against its own backend. The dev server adds
 // tooling such as the Vue devtools, so only this suite shows what a user really gets.
 const API_PORT = 3182
@@ -17,7 +20,7 @@ const channel = process.env.PW_CHANNEL || undefined
 export default defineConfig({
   testDir: 'tests/production',
   workers: 1,
-  reporter: [['list'], ...(process.env.CI ? [['github']] : []), ['html', { open: 'never', outputFolder: 'playwright-report-production' }]],
+  reporter: [['list'], ['allure-playwright', { resultsDir: 'allure-results', suiteTitle: false }], ...(process.env.CI ? [['github']] : []), ['html', { open: 'never', outputFolder: 'playwright-report-production' }]],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     viewport: { width: 1400, height: 820 },

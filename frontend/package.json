@@ -12,7 +12,11 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:production": "playwright test --config playwright.production.config.js",
-    "test:e2e:browsers": "playwright test --project=firefox --project=webkit"
+    "test:e2e:browsers": "playwright test --project=firefox --project=webkit",
+    "allure:clean": "node -e \"require('fs').rmSync('allure-results',{recursive:true,force:true})\"",
+    "allure:generate": "allure generate allure-results --output allure-report --clean",
+    "allure:open": "allure open allure-report",
+    "test:allure": "npm run allure:clean && vitest run && playwright test --project=chromium && playwright test --config playwright.production.config.js && npm run allure:generate"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.0",
@@ -36,6 +40,9 @@
     "@vitejs/plugin-vue": "^6.0.6",
     "@vitest/coverage-v8": "^5.1.0",
     "@vue/test-utils": "^2.6.0",
+    "allure": "^3.34.1",
+    "allure-playwright": "^3.16.0",
+    "allure-vitest": "^3.16.0",
     "jsdom": "^31.0.1",
     "vite": "^8.0.8",
     "vite-plugin-vue-devtools": "^8.1.1",

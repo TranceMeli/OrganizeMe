@@ -4,6 +4,9 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
+// Every result in the Allure dashboard carries the level it belongs to
+process.env.ALLURE_LABEL_layer = 'Unit and component'
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -25,7 +28,9 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.js'],
-    setupFiles: ['tests/unit/setup.js'],
+    setupFiles: ['tests/unit/setup.js', 'allure-vitest/setup'],
+    // Results for the Allure dashboard, next to the list in the terminal
+    reporters: ['default', ['allure-vitest/reporter', { resultsDir: 'allure-results' }]],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{js,vue}'],

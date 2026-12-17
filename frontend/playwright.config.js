@@ -2,6 +2,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
+// Every result in the Allure dashboard carries the level it belongs to
+process.env.ALLURE_LABEL_layer = 'Browser, development server'
+
 // The end-to-end tests run against their own backend and a throw-away database,
 // so they never touch backend/entries.db.
 const API_PORT = 3181
@@ -28,7 +31,7 @@ export default defineConfig({
   expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   retries: process.env.CI ? 1 : 0,
   // On GitHub Actions the failed tests also show up as annotations on the run
-  reporter: [['list'], ...(process.env.CI ? [['github']] : []), ['html', { open: 'never', outputFolder: 'playwright-report' }]],
+  reporter: [['list'], ['allure-playwright', { resultsDir: 'allure-results', suiteTitle: false }], ...(process.env.CI ? [['github']] : []), ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     viewport: { width: 1400, height: 820 },

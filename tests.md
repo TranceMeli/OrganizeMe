@@ -75,19 +75,22 @@ On GitHub the browser tests wait longer (60 seconds per test, 15 seconds per che
 
 The workflow runs on every push and was green at the last push (December 12, 2026). If a step fails there for a reason that does not show up locally, the likely candidates are the browser installation (`playwright install --with-deps`), the native SQLite module, and timing on the slower runners.
 
-## Allure dashboard
+## Test dashboard and Allure report
 
-The unit tests and all browser tests write their results for [Allure](https://allurereport.org), a dashboard with the success rate, every test with its steps, screenshots and traces of failures, flaky and retried tests, and the trend over several runs. The Allure command line is a Node program, so no Java is needed. The backend tests use Node's own test runner and are not in the dashboard.
+All tests write their results for [Allure](https://allurereport.org): the API tests (Node's test runner, converted by `scripts/backend-allure.mjs`), the unit and component tests, and the browser tests. `npm run test:report` runs everything and builds two things from the results:
+
+- **The dashboard**, four pages made by this project (`scripts/test-dashboard.mjs`) in the colours of the book: **Dashboard** (key figures, testing pyramid, duration by suite, trend over the runs, slowest tests, coverage, accessibility checks, `npm audit`), **Tests** (every test, searchable and filterable by suite, layer, failed and slow, sortable by time), **Coverage** (by folder and by file, weakest first) and **Runs** (every earlier run with its change to the one before). The pages are plain HTML without external files and follow the light or dark setting of the system.
+- **The Allure report** (`index.html`), with the steps, screenshots and traces of every test.
 
 ```bash
 cd frontend
-npm run test:allure       # clears old results, runs unit, Chromium and production tests, builds the dashboard
-npm run allure:open       # shows allure-report/ in your browser
+npm run test:report                    # API, unit, Chromium and production tests, then the report and the dashboard
+npm run test:report -- --no-e2e        # without the browser tests (about 1.5 minutes)
+npm run test:report -- --report-only   # only rebuild from the results that exist
+npm run test:open                      # shows the dashboard on http://localhost:5519 (stop it with Ctrl+C)
 ```
 
-To build the dashboard from results that exist already (for example after one spec), run `npm run allure:generate`. The results go to `frontend/allure-results/` and the dashboard to `frontend/allure-report/`; both folders and the history file `allure-history.jsonl`, which gives the trend, are not in git. Every result is labelled with its level (unit, browser on the development server, browser on the production build).
-
-On GitHub, every job uploads its results and the last job, "Allure dashboard", merges them from Chromium, Firefox, WebKit and the unit tests. It builds the dashboard even if a test failed. The artifact `allure-report` is the whole dashboard; download it, unpack it, and open it with `npx allure open <folder>`.
+The report is built even when a run failed. The results are in `frontend/allure-results/`, the report and dashboard in `frontend/allure-report/`; both folders and the history file `allure-history.jsonl` (it gives the trend and the Runs page) are not in git. On GitHub, every job uploads its results and the last job, "Allure dashboard", merges them with the API tests and builds the report and the dashboard as the artifact `allure-report`. Download it, unpack it, and open `organizeme-dashboard.html`.
 
 ## What the API and server tests cover
 

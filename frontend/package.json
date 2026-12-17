@@ -13,10 +13,9 @@
     "test:e2e": "playwright test --project=chromium",
     "test:e2e:production": "playwright test --config playwright.production.config.js",
     "test:e2e:browsers": "playwright test --project=firefox --project=webkit",
-    "allure:clean": "node -e \"require('fs').rmSync('allure-results',{recursive:true,force:true})\"",
-    "allure:generate": "allure generate allure-results --output allure-report --clean",
-    "allure:open": "allure open allure-report",
-    "test:allure": "npm run allure:clean && vitest run && playwright test --project=chromium && playwright test --config playwright.production.config.js && npm run allure:generate"
+    "test:report": "node scripts/test-report.mjs",
+    "test:dashboard": "node scripts/test-dashboard.mjs",
+    "test:open": "node scripts/serve-report.mjs"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.0",

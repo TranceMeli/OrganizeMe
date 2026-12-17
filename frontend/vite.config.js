@@ -4,8 +4,6 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
-// Every result in the Allure dashboard carries the level it belongs to
-process.env.ALLURE_LABEL_layer = 'Unit and component'
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -36,7 +34,7 @@ export default defineConfig({
       include: ['src/**/*.{js,vue}'],
       // The entry point only mounts the app and has nothing to test
       exclude: ['src/main.js'],
-      reporter: ['text', 'html'],
+      reporter: ['text', 'html', 'json-summary'],
       reportsDirectory: 'coverage'
     }
   }

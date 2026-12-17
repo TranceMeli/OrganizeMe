@@ -165,8 +165,18 @@ jobs:
           pattern: allure-results-*
           path: frontend/allure-results
           merge-multiple: true
-      - name: Build the dashboard
-        run: npm run allure:generate
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: frontend/coverage
+      - name: Add the API tests to the results
+        run: |
+          npm ci --prefix ../backend
+          node -e "import('./scripts/backend-allure.mjs').then(m => { const r = m.runBackendTests('../backend', 'allure-results'); console.log(r.count + ' API tests'); return import('./scripts/allure-layers.mjs') }).then(m => m.addLayers('allure-results'))"
+      - name: Build the report and the dashboard pages
+        run: |
+          npx allure generate allure-results --config allurerc.mjs --clean
+          node scripts/test-dashboard.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: allure-report

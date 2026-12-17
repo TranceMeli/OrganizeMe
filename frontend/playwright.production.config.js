@@ -2,8 +2,6 @@ import os from 'node:os'
 import path from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
-// Every result in the Allure dashboard carries the level it belongs to
-process.env.ALLURE_LABEL_layer = 'Browser, production build'
 
 // Runs the built app (vite build + vite preview) against its own backend. The dev server adds
 // tooling such as the Vue devtools, so only this suite shows what a user really gets.

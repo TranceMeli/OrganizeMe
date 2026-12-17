@@ -120,7 +120,7 @@ cd frontend && npm test                         # unit and component tests
 cd frontend && npm run test:e2e                 # browser tests in Chromium
 cd frontend && npm run test:e2e:production      # smoke tests against the built app
 cd frontend && npm run test:e2e:browsers        # core browser tests in Firefox and WebKit
-cd frontend && npm run test:allure                # all of it, as an Allure dashboard (then: npm run allure:open)
+cd frontend && npm run test:report               # all of it, as a dashboard and an Allure report (then: npm run test:open)
 ```
 
 A GitHub Actions workflow in `.github/workflows/tests.yml` runs everything on each push.

@@ -1,7 +1,7 @@
 import { defineConfig } from 'allure'
 
-// The Allure dashboard of OrganizeMe. `npm run test:allure` runs the suites and builds it,
-// `npm run allure:open` shows it. The history file lets the dashboard draw the trend between runs.
+// The Allure report of OrganizeMe. `npm run test:report` runs the suites and builds it together with the
+// dashboard pages (scripts/test-dashboard.mjs). The history file gives the trend between runs.
 export default defineConfig({
   name: 'OrganizeMe tests',
   output: './allure-report',
@@ -15,10 +15,6 @@ export default defineConfig({
         // Tests are grouped by their level first, then by file
         groupBy: ['layer', 'suite']
       }
-    },
-    // The charts page: results by status and severity, durations, and the trend over runs
-    dashboard: {
-      options: { reportName: 'OrganizeMe dashboard' }
     }
   }
 })

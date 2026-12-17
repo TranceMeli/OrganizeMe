@@ -2,8 +2,6 @@ import os from 'node:os'
 import path from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
-// Every result in the Allure dashboard carries the level it belongs to
-process.env.ALLURE_LABEL_layer = 'Browser, development server'
 
 // The end-to-end tests run against their own backend and a throw-away database,
 // so they never touch backend/entries.db.

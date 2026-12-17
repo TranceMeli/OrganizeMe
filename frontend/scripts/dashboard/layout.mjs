@@ -13,7 +13,12 @@ const REPORT = process.env.REPORT_LINK || 'index.html'
 
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 export const percent = (n, digits = 0) => `${n.toFixed(digits).replace(/\.0+$/, '')} %`
-export const timeText = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')} s` : `${s.toFixed(s < 10 ? 1 : 0)} s`)
+export const timeText = (s) => {
+  if (s < 59.5) return `${s.toFixed(s < 10 ? 1 : 0)} s`
+  // Round the whole seconds first, so 719.6 s reads 12 min 00 s and never 11 min 60 s
+  const t = Math.round(s)
+  return `${Math.floor(t / 60)} min ${String(t % 60).padStart(2, '0')} s`
+}
 export const dateText = (ms) => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })
 export const dateLong = (ms) => new Date(ms).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 

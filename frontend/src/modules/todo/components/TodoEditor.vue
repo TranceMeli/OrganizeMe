@@ -35,6 +35,7 @@ async function addTodo() {
       <div class="input-row">
         <input
           class="new-input"
+          maxlength="200"
           aria-label="New todo"
           placeholder="New todo..."
           v-model="newTitle"
@@ -78,6 +79,7 @@ async function addTodo() {
             />
             <input
               class="todo-title"
+              maxlength="200"
               aria-label="Todo title"
               :value="todo.title"
               @change="store.updateTitle(todo.id, $event.target.value)"
@@ -120,6 +122,7 @@ async function addTodo() {
             />
             <input
               class="todo-title"
+              maxlength="200"
               aria-label="Todo title"
               :value="todo.title"
               @change="store.updateTitle(todo.id, $event.target.value)"

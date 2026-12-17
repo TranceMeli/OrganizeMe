@@ -162,6 +162,7 @@ function switchMode(mode) {
 
       <input
         class="title-input"
+        maxlength="200"
         aria-label="Entry title"
         placeholder="Title..."
         :value="store.activeEntry?.title"

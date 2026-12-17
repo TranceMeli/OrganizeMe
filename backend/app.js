@@ -8,7 +8,7 @@ import { randomUUID } from 'crypto'
 import { settingsRouter } from './settings.js'
 import { eventsRouter, isRealDate } from './events.js'
 import { linksRouter } from './links.js'
-import { checkBody, updated } from './validate.js'
+import { checkBody, updated, MAX_TITLE, MAX_TEXT } from './validate.js'
 
 export const app = express()
 
@@ -32,7 +32,7 @@ app.get('/entries', (req, res) => {
 })
 
 app.post('/entries', (req, res) => {
-  const problem = checkBody(req.body, { title: 'required', content: 'optional', mode: 'optional' })
+  const problem = checkBody(req.body, { title: 'required', content: 'optional', mode: 'optional' }, { title: MAX_TITLE, content: MAX_TEXT })
   if (problem) return res.status(400).json({ error: problem })
   const id = randomUUID()
   const { title, content, mode } = req.body
@@ -50,7 +50,7 @@ app.post('/entries', (req, res) => {
 })
 
 app.put('/entries/:id', (req, res) => {
-  const problem = checkBody(req.body, { title: 'required', content: 'required', mode: 'optional' })
+  const problem = checkBody(req.body, { title: 'required', content: 'required', mode: 'optional' }, { title: MAX_TITLE, content: MAX_TEXT })
   if (problem) return res.status(400).json({ error: problem })
   db.run(
     'UPDATE entries SET title = ?, content = ?, mode = ? WHERE id = ?',
@@ -74,7 +74,7 @@ app.get('/drawings', (req, res) => {
 })
 
 app.post('/drawings', (req, res) => {
-  const problem = checkBody(req.body, { title: 'required', data: 'optional' })
+  const problem = checkBody(req.body, { title: 'required', data: 'optional' }, { title: MAX_TITLE })
   if (problem) return res.status(400).json({ error: problem })
   const id = randomUUID()
   const { title, data } = req.body
@@ -92,7 +92,7 @@ app.post('/drawings', (req, res) => {
 })
 
 app.put('/drawings/:id', (req, res) => {
-  const problem = checkBody(req.body, { title: 'required', data: 'required' })
+  const problem = checkBody(req.body, { title: 'required', data: 'required' }, { title: MAX_TITLE })
   if (problem) return res.status(400).json({ error: problem })
   db.run(
     'UPDATE drawings SET title = ?, data = ? WHERE id = ?',
@@ -124,7 +124,7 @@ function checkDue(due) {
 }
 
 app.post('/todos', (req, res) => {
-  const problem = checkBody(req.body, { title: 'required' })
+  const problem = checkBody(req.body, { title: 'required' }, { title: MAX_TITLE })
   if (problem) return res.status(400).json({ error: problem })
   const id = randomUUID()
   const { title } = req.body
@@ -144,7 +144,7 @@ app.post('/todos', (req, res) => {
 })
 
 app.put('/todos/:id', (req, res) => {
-  const problem = checkBody(req.body, { title: 'required', done: 'optional' })
+  const problem = checkBody(req.body, { title: 'required', done: 'optional' }, { title: MAX_TITLE })
   if (problem) return res.status(400).json({ error: problem })
   const due = checkDue(req.body.due)
   if (due.error) return res.status(400).json({ error: due.error })
@@ -170,7 +170,7 @@ app.get('/snippets', (req, res) => {
 })
 
 app.post('/snippets', (req, res) => {
-  const problem = checkBody(req.body, { title: 'required', code: 'optional', language: 'optional' })
+  const problem = checkBody(req.body, { title: 'required', code: 'optional', language: 'optional' }, { title: MAX_TITLE, code: MAX_TEXT })
   if (problem) return res.status(400).json({ error: problem })
   const id = randomUUID()
   const { title, code, language } = req.body
@@ -188,7 +188,7 @@ app.post('/snippets', (req, res) => {
 })
 
 app.put('/snippets/:id', (req, res) => {
-  const problem = checkBody(req.body, { title: 'required', code: 'required', language: 'optional' })
+  const problem = checkBody(req.body, { title: 'required', code: 'required', language: 'optional' }, { title: MAX_TITLE, code: MAX_TEXT })
   if (problem) return res.status(400).json({ error: problem })
   db.run(
     'UPDATE snippets SET title = ?, code = ?, language = ? WHERE id = ?',

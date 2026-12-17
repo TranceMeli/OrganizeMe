@@ -803,3 +803,27 @@ describe('links', () => {
     })
   })
 })
+
+describe('length limits', () => {
+  const LONG = 'x'.repeat(201)
+
+  test('a title above 200 characters is refused with 400 on every older route, also on update', async () => {
+    for (const [route, extra] of [['entries', { content: '' }], ['drawings', { data: '' }], ['todos', {}], ['snippets', { code: '' }]]) {
+      const bad = await call('POST', `/${route}`, { title: LONG, ...extra })
+      assert.equal(bad.status, 400, route)
+      assert.match(bad.body.error, /title can have at most 200/)
+      const ok = await call('POST', `/${route}`, { title: 'x'.repeat(200), ...extra })
+      assert.equal(ok.status, 200, route)
+      const put = await call('PUT', `/${route}/${ok.body.id}`, { title: LONG, content: '', data: '', code: '' })
+      assert.equal(put.status, 400, route + ' update')
+    }
+  })
+
+  test('a note or code above 200,000 characters is refused, exactly 200,000 is accepted', async () => {
+    const big = 'y'.repeat(200001)
+    assert.equal((await call('POST', '/entries', { title: 'a', content: big })).status, 400)
+    assert.equal((await call('POST', '/snippets', { title: 'a', code: big })).status, 400)
+    assert.equal((await call('POST', '/entries', { title: 'a', content: 'y'.repeat(200000) })).status, 200)
+    assert.equal((await call('POST', '/snippets', { title: 'a', code: 'y'.repeat(200000) })).status, 200)
+  })
+})

@@ -74,6 +74,7 @@ watch(() => store.activeSnippet?.language, (lang) => {
       <div class="toolbar">
         <input
           class="title-input"
+          maxlength="200"
           aria-label="Snippet title"
           placeholder="Title..."
           :value="store.activeSnippet?.title"

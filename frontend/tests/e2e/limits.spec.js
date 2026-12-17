@@ -65,19 +65,29 @@ test.describe('the same thing sent twice', () => {
 test.describe('very long text', () => {
   const LONG = 'x'.repeat(5000)
 
-  test('a todo with 5,000 characters is saved whole and does not widen the page', async ({ page }) => {
+  test('a todo title is cut at 200 characters by the field and saved that way', async ({ page }) => {
     await openApp(page)
     await goTo(page, 'Todos')
     await page.locator('.new-input').fill(LONG)
+    await expect(page.locator('.new-input')).toHaveValue('x'.repeat(200))
     await page.keyboard.press('Enter')
 
-    await expect.poll(async () => (await api.list('todos')).some(t => t.title === LONG)).toBe(true)
+    await expect.poll(async () => (await api.list('todos')).some(t => t.title === 'x'.repeat(200))).toBe(true)
     await expect(page.locator('.todo-item:not(.done)')).toHaveCount(4)
     await noSidewaysScroll(page)
   })
 
-  test('a note title of one 5,000 letter word does not widen the page or the list', async ({ page }) => {
-    await api.create('entries', { title: LONG, content: '<p>text</p>', mode: 'richtext' })
+  test('the server refuses a title above 200 characters and a text above 200,000', async () => {
+    const post = (route, body) => fetch(`http://localhost:${process.env.E2E_API_PORT || 3181}/${route}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    })
+    expect((await post('todos', { title: LONG })).status).toBe(400)
+    expect((await post('entries', { title: 'ok', content: 'y'.repeat(200001) })).status).toBe(400)
+    expect((await post('entries', { title: 'ok', content: 'y'.repeat(200000) })).status).toBe(200)
+  })
+
+  test('a note title of one 200 letter word does not widen the page or the list', async ({ page }) => {
+    await api.create('entries', { title: LONG.slice(0, 200), content: '<p>text</p>', mode: 'richtext' })
     await openApp(page)
     await expect(page.locator('.item-list .item').first()).toBeVisible()
     await noSidewaysScroll(page)
@@ -87,7 +97,7 @@ test.describe('very long text', () => {
   })
 
   test('a long todo title with spaces wraps inside its page', async ({ page }) => {
-    await api.create('todos', { title: 'word '.repeat(600) })
+    await api.create('todos', { title: 'word '.repeat(40) })
     await openApp(page)
     await goTo(page, 'Todos')
     await expect(page.locator('.todo-item').first()).toBeVisible()
@@ -106,7 +116,7 @@ test.describe('very long text', () => {
   })
 
   test('a very long note is saved and the list still shows it', async ({ page }) => {
-    const big = '<p>' + 'lorem ipsum '.repeat(20000) + '</p>'
+    const big = '<p>' + 'lorem ipsum '.repeat(15000) + '</p>'
     const entry = await api.create('entries', { title: 'Big', content: big, mode: 'richtext' })
     await openApp(page)
     await page.locator('.item-list .item', { hasText: 'Big' }).click()
